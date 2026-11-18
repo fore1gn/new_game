@@ -37,7 +37,6 @@ public class Shotgun : MonoBehaviour
 
     void Update()
     {
-        if (ClassMenu.IsMenuOpen) return;
         if (PauseMenu.isMenuOpen) return;
 
         bool firePressed = Input.GetButtonDown("Fire1");

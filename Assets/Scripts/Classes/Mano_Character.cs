@@ -38,7 +38,6 @@ public class Mano_Character : MonoBehaviour
 
     void Update()
     {
-        if (ClassMenu.IsMenuOpen) return;
         if (PauseMenu.isMenuOpen) return;
 
         if (Input.GetMouseButtonDown(1) && Time.time >= nextProjectileTime && !hasActiveProjectile)

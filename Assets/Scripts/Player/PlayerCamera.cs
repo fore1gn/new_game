@@ -29,7 +29,6 @@ public class PlayerCamera : MonoBehaviour
             InputSystem.actions["Look"].ReadValue<Vector2>();
             return;
         }
-        if (ClassMenu.IsMenuOpen) return;
         Vector2 look = InputSystem.actions["Look"].ReadValue<Vector2>();
         UpdateRotation(look);
     }

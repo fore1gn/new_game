@@ -202,7 +202,6 @@ GameObject:
   - component: {fileID: 6423982001844526378}
   - component: {fileID: 1429249404986139119}
   - component: {fileID: 784970843898778089}
-  - component: {fileID: 421116013765946654}
   m_Layer: 5
   m_Name: playerUI
   m_TagString: playerUI
@@ -268,19 +267,6 @@ MonoBehaviour:
   speedText: {fileID: 3519406534378883245}
   maxSpeedText: {fileID: 911020087210580700}
   ammoText: {fileID: 9184141002757957744}
---- !u!114 &421116013765946654
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4425370667649355203}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 72b2f5663e822854a866e6b26a347acb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerUIReference
-  playerUI: {fileID: 4425370667649355203}
 --- !u!1 &4599344921065020943
 GameObject:
   m_ObjectHideFlags: 0

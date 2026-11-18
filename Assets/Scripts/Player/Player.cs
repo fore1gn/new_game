@@ -72,20 +72,12 @@ public class Player : MonoBehaviour, ICharacterController
 			return;
 		}
 
-		if (ClassMenu.IsMenuOpen)
-		{
-			_moveInput = Vector2.zero;
-			return;
-		}
-
 		UpdateInput();
 		playerUI.SetSpeed(Speed);
 	}
 
 	void UpdateInput()
 	{
-		if (ClassMenu.IsMenuOpen) return;
-
 		_moveInput = InputSystem.actions["Move"].ReadValue<Vector2>();
 		_jumpInput = InputSystem.actions["Jump"].WasPressedThisFrame() || Mouse.current.scroll.y.ReadValue() < -0.1f;
 		_inputRot = mainCamera.transform.rotation;

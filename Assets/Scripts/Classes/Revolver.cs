@@ -46,7 +46,6 @@ public class Revolver : MonoBehaviour
 
     private void Update()
     {
-        if (ClassMenu.IsMenuOpen) return;
         if (PauseMenu.isMenuOpen) return;
 
         if (Input.GetMouseButton(1))

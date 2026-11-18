@@ -14,7 +14,7 @@ public class PlayerPerk : MonoBehaviour
 
     private void Update()
     {
-        if (ClassMenu.IsMenuOpen || PauseMenu.isMenuOpen) return;
+        if (PauseMenu.isMenuOpen) return;
         equippedPerk?.HandleInput(transform);
     }
 }

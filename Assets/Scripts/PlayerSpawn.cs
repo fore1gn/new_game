@@ -5,6 +5,7 @@ public class PlayerSpawner : MonoBehaviour
     public static PlayerSpawner Instance;
 
     public Transform spawnPoint;
+    public GameObject defaultCharacter;
     private GameObject currentPlayer;
 
     void Awake()
@@ -13,6 +14,12 @@ public class PlayerSpawner : MonoBehaviour
             Instance = this;
         else
             Destroy(gameObject);
+    }
+
+    void Start()
+    {
+        if (defaultCharacter != null)
+            SpawnPlayer(defaultCharacter);
     }
 
     public void SpawnPlayer(GameObject playerPrefab)
