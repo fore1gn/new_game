@@ -1,0 +1,111 @@
+# Normalize line endings for text files; let Git detect everything else
+* text=auto
+
+# Macros
+[attr]lfs         filter=lfs diff=lfs merge=lfs -text
+[attr]unity-yaml  merge=unityyamlmerge eol=lf linguist-language=yaml
+[attr]unity-json  eol=lf linguist-language=json
+
+# ---------- Code ----------
+*.cs              text diff=csharp
+*.shader          text
+*.cginc           text
+*.hlsl            text
+*.compute         text
+*.uss             text
+*.uxml            text
+*.asmdef          unity-json
+*.asmref          unity-json
+*.inputactions    unity-json
+*.shadergraph     unity-json
+*.shadersubgraph  unity-json
+*.vfx             unity-yaml
+
+# ---------- Unity YAML (text-serialized assets) ----------
+*.meta            unity-yaml
+*.unity           unity-yaml
+*.prefab          unity-yaml
+*.asset           unity-yaml
+*.mat             unity-yaml
+*.anim            unity-yaml
+*.controller      unity-yaml
+*.overrideController unity-yaml
+*.playable        unity-yaml
+*.mask            unity-yaml
+*.mixer           unity-yaml
+*.lighting        unity-yaml
+*.physicMaterial  unity-yaml
+*.physicsMaterial unity-yaml
+*.physicsMaterial2D unity-yaml
+*.preset          unity-yaml
+*.renderTexture   unity-yaml
+*.signal          unity-yaml
+*.spriteatlas     unity-yaml
+*.spriteatlasv2   unity-yaml
+*.terrainlayer    unity-yaml
+*.fontsettings    unity-yaml
+*.guiskin         unity-yaml
+*.flare           unity-yaml
+*.brush           unity-yaml
+*.giparams        unity-yaml
+*.scenetemplate   unity-yaml
+*.shadervariants  unity-yaml
+
+# Baked lighting data is binary despite the .asset extension
+LightingData.asset lfs
+
+# ---------- Git LFS: binary assets ----------
+# Unity
+*.unitypackage    lfs
+*.cubemap         lfs
+
+# 3D models
+*.fbx             lfs
+*.FBX             lfs
+*.obj             lfs
+*.blend           lfs
+*.dae             lfs
+*.3ds             lfs
+*.max             lfs
+*.ma              lfs
+*.mb              lfs
+
+# Images / textures
+*.png             lfs
+*.jpg             lfs
+*.jpeg            lfs
+*.tga             lfs
+*.tif             lfs
+*.tiff            lfs
+*.psd             lfs
+*.exr             lfs
+*.hdr             lfs
+*.gif             lfs
+*.bmp             lfs
+*.webp            lfs
+
+# Audio
+*.wav             lfs
+*.mp3             lfs
+*.ogg             lfs
+*.aif             lfs
+*.aiff            lfs
+*.flac            lfs
+
+# Video
+*.mp4             lfs
+*.mov             lfs
+*.webm            lfs
+
+# Fonts
+*.ttf             lfs
+*.otf             lfs
+
+# Archives / documents / native libraries
+*.zip             lfs
+*.7z              lfs
+*.rar             lfs
+*.pdf             lfs
+*.dll             lfs
+*.so              lfs
+*.dylib           lfs

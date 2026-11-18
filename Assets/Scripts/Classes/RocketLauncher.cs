@@ -1,0 +1,154 @@
+using UnityEngine;
+
+public class RocketLauncher : MonoBehaviour
+{
+    //bullet
+    public GameObject bullet;
+
+    //gun stats
+    public float fireRate, reloadTime;
+    public int magazineSize;
+    public float shootForce, upwardForce;
+
+    private int currentAmmo;
+    
+    //magazine size ui
+    public PlayerUI playerUI;
+    
+    //bool vars
+    private bool shooting, readyToShoot, reloading;
+
+    //reference
+    public Camera fpsCam;
+    public Transform attackPoint;
+    public ParticleSystem muzzleFlash;
+
+    //bug fixing
+    public bool allowInvoke = true;
+    
+    //sound
+    public AudioClip shootSound;
+    private AudioSource audioSource;
+    public AudioClip reloadSound;
+
+    private void Awake()
+    {
+        currentAmmo = magazineSize;
+        readyToShoot = true;
+        audioSource = GetComponent<AudioSource>();
+    }
+
+    private void Update()
+    {
+        if (ClassMenu.IsMenuOpen) return;
+        if (PauseMenu.isMenuOpen) return;
+        
+        MyInput();
+        
+        if (playerUI != null)
+            playerUI.SetAmmo(currentAmmo);
+    }
+
+    private void MyInput()
+    {
+        shooting = Input.GetKeyDown(KeyCode.Mouse0);
+        
+        //reloading
+        if (Input.GetKeyDown(KeyCode.R) && currentAmmo < magazineSize && !reloading) Reload();
+
+        bool autoReloadPartial = PauseMenu.isAutoReloadEnabled;
+        if (!reloading)
+        {
+            if (currentAmmo <= 0)
+                Reload();
+            else if (autoReloadPartial && currentAmmo < magazineSize && !shooting)
+                Reload();
+        }
+
+        //shooting
+        if (readyToShoot && shooting && currentAmmo > 0)
+        {
+            Shoot();
+        }
+    }
+
+    private void Shoot()
+    {
+        if (reloading)
+        {
+            reloading = false;
+            CancelInvoke("ReloadOneBullet");
+            audioSource.Stop();
+        }
+        if (muzzleFlash != null) muzzleFlash.Play();
+        
+        if (shootSound != null) audioSource.PlayOneShot(shootSound);
+        
+        readyToShoot = false;
+
+        //raycast
+        Ray ray = fpsCam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0));
+        RaycastHit hit;
+        Vector3 targetPoint;
+        if (Physics.Raycast(ray, out hit))
+            targetPoint = hit.point;
+        else
+            targetPoint = ray.GetPoint(75);
+
+        //Calculate direction from attackPoint to targetPoint
+        Vector3 directionWithoutSpread = targetPoint - attackPoint.position;
+
+        //Instantiate bullet/projectile
+        GameObject currentBullet = Instantiate(bullet, attackPoint.position, Quaternion.identity);
+        //Rotate bullet to shoot direction
+        currentBullet.transform.forward = directionWithoutSpread.normalized;
+
+        //Add forces to bullet
+        currentBullet.GetComponent<Rigidbody>().AddForce(directionWithoutSpread.normalized * shootForce, ForceMode.Impulse);
+        currentBullet.GetComponent<Rigidbody>().AddForce(fpsCam.transform.up * upwardForce, ForceMode.Impulse);
+
+        currentAmmo--;
+
+        if (allowInvoke)
+        {
+            Invoke("ResetShot", fireRate);
+            allowInvoke = false;
+        }
+    }
+
+    private void ResetShot()
+    {
+        readyToShoot = true;
+        allowInvoke = true;
+    }
+    
+    private void Reload()
+    {
+        reloading = true;
+        Invoke("ReloadOneBullet", reloadTime);
+    }
+    
+    private void ReloadOneBullet()
+    {
+        if (!reloading) return;
+
+        if (reloadSound != null)
+        {
+            audioSource.clip = reloadSound;
+            audioSource.Play();
+        }
+
+        currentAmmo = Mathf.Min(currentAmmo + 1, magazineSize);
+
+        if (currentAmmo < magazineSize)
+        {
+            Invoke("ReloadOneBullet", reloadTime);
+        }
+        else
+        {
+            reloading = false;
+        }
+    }
+}
+
+
