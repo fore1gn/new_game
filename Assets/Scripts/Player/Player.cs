@@ -44,13 +44,15 @@ public class Player : MonoBehaviour, ICharacterController
 	void Awake()
 	{
 		_motor = GetComponent<KinematicCharacterMotor>();
+		// Assign in Awake (not Start): the motor registers with KinematicCharacterSystem on
+		// instantiate, and the system's FixedUpdate can tick before this object's Start runs.
+		_motor.CharacterController = this;
 		_renderers = GetComponentsInChildren<Renderer>(true);
 		_colliders = GetComponentsInChildren<Collider>(true);
 	}
 
 	void Start()
 	{
-		_motor.CharacterController = this;
 		_spawnPosition = transform.position;
 		_spawnRotation = transform.rotation;
 	}
