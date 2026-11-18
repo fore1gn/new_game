@@ -22,12 +22,15 @@ public class Enemy : MonoBehaviour {
         }
     }
     
-    public void RegisterHit() {
+    // Shotgun hit. Returns true if this hit killed the enemy.
+    public bool RegisterHit() {
         hitCount++;
-        
+
         if (hitCount >= maxHitsShotgun) {
             StartCoroutine(Respawn());
+            return true;
         }
+        return false;
     }
 
     public void OnMeleeHit() {

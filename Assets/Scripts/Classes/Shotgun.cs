@@ -1,84 +1,44 @@
 using UnityEngine;
-using System.Collections;
 
+// No reloading: a shot that hits an enemy gives its bullet back, a miss loses it,
+// and a kill gives one extra bullet.
 public class Shotgun : MonoBehaviour
 {
     //gun stats
-    public int magazineSize = 5;
+    public int startingAmmo = 2;
     public float range = 50f;
-    public float reloadTime = 2f;
     public float fireRate = 0.5f;
 
-    //refs
+    //jump projectile
     public GameObject grenadeProjectile;
     public float projectileSpeed = 30f;
     public Transform firePoint;
     public Camera playerCamera;
 
-    //sound
-    public AudioClip reloadSound;
-    private AudioSource audioSource;
-
-    private int currentAmmo;
-    private bool isReloading = false;
-    private float nextFireTime = 0f;
-    private Coroutine reloadCoroutine;
-
     public PlayerUI playerUI;
 
-    void Start()
-    {
-        currentAmmo = magazineSize;
-        audioSource = GetComponent<AudioSource>();
+    private int currentAmmo;
+    private float nextFireTime = 0f;
 
-        if (playerUI != null)
-            playerUI.UpdateAmmo(currentAmmo);
+    void Awake()
+    {
+        currentAmmo = startingAmmo;
     }
 
     void OnEnable()
     {
-        if (playerUI != null)
-            playerUI.UpdateAmmo(currentAmmo);
-    }
-
-    // Switching away kills the reload coroutine, so clear the reloading flag with it.
-    void OnDisable()
-    {
-        CancelReload();
+        UpdateAmmoUI();
     }
 
     void Update()
     {
         if (PauseMenu.isMenuOpen) return;
 
-        bool firePressed = Input.GetButtonDown("Fire1");
-        if (firePressed && currentAmmo > 0 && Time.time >= nextFireTime)
-        {
-            CancelReload();
+        if (Input.GetButtonDown("Fire1") && currentAmmo > 0 && Time.time >= nextFireTime)
             Shoot();
-        }
-
-        if (Input.GetKeyDown(KeyCode.R) && currentAmmo < magazineSize && !isReloading)
-        {
-            reloadCoroutine = StartCoroutine(Reload());
-        }
-
-        if (!isReloading)
-        {
-            if (currentAmmo <= 0)
-            {
-                reloadCoroutine = StartCoroutine(Reload());
-            }
-            else if (PauseMenu.isAutoReloadEnabled && currentAmmo < magazineSize && !firePressed)
-            {
-                reloadCoroutine = StartCoroutine(Reload());
-            }
-        }
 
         if (Input.GetButtonDown("Fire2"))
-        {
             ShootProjectile();
-        }
     }
 
     void Shoot()
@@ -86,72 +46,28 @@ public class Shotgun : MonoBehaviour
         currentAmmo--;
         nextFireTime = Time.time + fireRate;
 
-        if (playerUI != null)
-            playerUI.UpdateAmmo(currentAmmo);
-
         Ray ray = playerCamera.ScreenPointToRay(new Vector3(Screen.width / 2, Screen.height / 2, 0));
-        if (Physics.Raycast(ray, out RaycastHit hit, range))
+        if (Physics.Raycast(ray, out RaycastHit hit, range) && hit.collider.CompareTag("Enemy"))
         {
-            if (hit.collider.CompareTag("Enemy"))
+            Enemy enemy = hit.collider.GetComponent<Enemy>();
+            if (enemy != null)
             {
-                Enemy enemy = hit.collider.GetComponent<Enemy>();
-                if (enemy != null)
-                {
-                    enemy.RegisterHit();
-                }
+                currentAmmo++; // hit: bullet restored
+                if (enemy.RegisterHit())
+                    currentAmmo++; // kill: one extra bullet
             }
         }
-    }
 
-    void CancelReload()
-    {
-        if (reloadCoroutine != null)
-        {
-            StopCoroutine(reloadCoroutine);
-            reloadCoroutine = null;
-        }
-
-        if (audioSource != null)
-            audioSource.Stop();
-
-        isReloading = false;
-    }
-
-    IEnumerator Reload()
-    {
-        isReloading = true;
-
-        while (currentAmmo < magazineSize)
-        {
-            if (reloadSound != null && audioSource != null)
-            {
-                audioSource.clip = reloadSound;
-                audioSource.Play();
-            }
-
-            yield return new WaitForSeconds(reloadTime);
-
-            currentAmmo++;
-            if (playerUI != null)
-                playerUI.UpdateAmmo(currentAmmo);
-
-            if (currentAmmo >= magazineSize) break;
-        }
-
-        isReloading = false;
-        reloadCoroutine = null;
+        UpdateAmmoUI();
     }
 
     void ShootProjectile()
     {
-        if (currentAmmo < 2)
+        if (currentAmmo <= 0)
             return;
 
-        CancelReload();
-
-        currentAmmo -= 2;
-        if (playerUI != null)
-            playerUI.UpdateAmmo(currentAmmo);
+        currentAmmo--;
+        UpdateAmmoUI();
 
         Vector3 spawnPos = firePoint != null ? firePoint.position : playerCamera.transform.position;
         GameObject projectile = Instantiate(grenadeProjectile, spawnPos, playerCamera.transform.rotation);
@@ -161,5 +77,11 @@ public class Shotgun : MonoBehaviour
         {
             rb.linearVelocity = playerCamera.transform.forward * projectileSpeed;
         }
+    }
+
+    void UpdateAmmoUI()
+    {
+        if (playerUI != null)
+            playerUI.UpdateAmmo(currentAmmo);
     }
 }

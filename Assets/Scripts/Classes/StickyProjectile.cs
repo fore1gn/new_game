@@ -2,6 +2,9 @@ using UnityEngine;
 
 public class StickyProjectile : MonoBehaviour
 {
+    [Tooltip("A sticky that hasn't landed after this many seconds is removed, so the launcher can fire a new one.")]
+    [SerializeField] private float unlandedLifetime = 5f;
+
     [Header("Explosion")]
     [SerializeField] private float explosionForce = 35f;
     [SerializeField] private float explosionRadius = 3f;
@@ -21,6 +24,17 @@ public class StickyProjectile : MonoBehaviour
         rb = GetComponent<Rigidbody>();
     }
 
+    private void Start()
+    {
+        Invoke(nameof(RemoveIfNotLanded), unlandedLifetime);
+    }
+
+    private void RemoveIfNotLanded()
+    {
+        if (!rb.isKinematic)
+            Destroy(gameObject);
+    }
+
     private void OnCollisionEnter(Collision collision)
     {
         if (rb.isKinematic) return;
@@ -30,8 +44,11 @@ public class StickyProjectile : MonoBehaviour
         transform.SetParent(collision.transform);
     }
 
-    public void Detonate()
+    // Returns false (and does nothing) if the sticky hasn't landed yet.
+    public bool Detonate()
     {
+        if (!rb.isKinematic) return false;
+
         // Knock back characters and damage enemies. The player is only pushed, never damaged.
         Collider[] colliders = Physics.OverlapSphere(transform.position, explosionRadius, affectedLayers);
         foreach (Collider nearbyObject in colliders)
@@ -62,5 +79,6 @@ public class StickyProjectile : MonoBehaviour
             AudioSource.PlayClipAtPoint(explosionSound, transform.position, explosionVolume);
 
         Destroy(gameObject);
+        return true;
     }
 }

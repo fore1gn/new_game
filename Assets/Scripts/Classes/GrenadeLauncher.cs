@@ -6,12 +6,14 @@ public class GrenadeLauncher : MonoBehaviour
     public GameObject bullet;
     public GameObject stickyBullet;
     private StickyProjectile activeSticky;
+    private float nextStickyTime;
 
     //gun stats
     public float fireRate, reloadTime;
     public int magazineSize;
     public float shootForce, upwardForce;
     public float stickyShootForce;
+    public float stickyCooldown = 1f; // after detonating, before the next sticky can be fired
 
     private int currentAmmo;
 
@@ -84,9 +86,15 @@ public class GrenadeLauncher : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Mouse1))
         {
             if (activeSticky != null)
-                activeSticky.Detonate();
-            else
+            {
+                if (activeSticky.Detonate())
+                    nextStickyTime = Time.time + stickyCooldown;
+            }
+            else if (Time.time >= nextStickyTime && currentAmmo > 0)
+            {
                 activeSticky = Launch(stickyBullet, stickyShootForce, 0f).GetComponent<StickyProjectile>();
+                currentAmmo--;
+            }
         }
     }
 

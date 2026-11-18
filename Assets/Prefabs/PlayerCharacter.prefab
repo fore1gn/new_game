@@ -1593,15 +1593,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f2ea6d3963467bb4eb8109deb5cce96f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Shotgun
-  magazineSize: 5
+  startingAmmo: 2
   range: 25
-  reloadTime: 1.3
   fireRate: 0.25
   grenadeProjectile: {fileID: 8094139711935626709, guid: 2cf4b1e0852d75d45b4bfff816d138bf, type: 3}
   projectileSpeed: 45
   firePoint: {fileID: 1761397221996563814}
   playerCamera: {fileID: 1415088193780111945}
-  reloadSound: {fileID: 0}
   playerUI: {fileID: 784970843898778089}
 --- !u!1 &8895244978565065969
 GameObject:
@@ -2383,6 +2381,7 @@ MonoBehaviour:
   shootForce: 75
   upwardForce: 10
   stickyShootForce: 50
+  stickyCooldown: 0
   playerUI: {fileID: 784970843898778089}
   fpsCam: {fileID: 1415088193780111945}
   attackPoint: {fileID: 1311448820839051640}
