@@ -9973,7 +9973,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerSpawner
   spawnPoint: {fileID: 1391586944}
-  defaultCharacter: {fileID: 7294656547227123730, guid: b82b249d6445e8d44a480762195e13dc, type: 3}
+  defaultCharacter: {fileID: 7294656547227123730, guid: 6fe0f667b715fe443979fd3e3204e78e, type: 3}
 --- !u!4 &1391586944
 Transform:
   m_ObjectHideFlags: 0

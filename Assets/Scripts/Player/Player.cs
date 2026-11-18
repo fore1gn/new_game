@@ -18,7 +18,7 @@ public class Player : MonoBehaviour, ICharacterController
 	[SerializeField] float gravity = 40f;
 	[SerializeField] float gravityMultiplier = 1.025f;
 	public float groundAccel = 130f;
-	[SerializeField] float airAccel = 50f;
+	public float airAccel = 50f;
 	[SerializeField] float airSpeed = 1f;
 	[SerializeField] float friction = 12f;
 	[SerializeField] float jumpHeight = 12f;

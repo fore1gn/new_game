@@ -4,11 +4,14 @@ using System.Collections;
 public class GrenadeLauncher : MonoBehaviour
 {
     public GameObject bullet;
+    public GameObject stickyBullet;
+    private StickyProjectile activeSticky;
 
     //gun stats
     public float fireRate, reloadTime;
     public int magazineSize;
     public float shootForce, upwardForce;
+    public float stickyShootForce;
 
     private int currentAmmo;
 
@@ -36,6 +39,16 @@ public class GrenadeLauncher : MonoBehaviour
         currentAmmo = magazineSize;
         readyToShoot = true;
         audioSource = GetComponent<AudioSource>();
+    }
+
+    // Weapon switched away: drop pending reload/fire-rate timers so nothing is stuck when re-equipped.
+    // activeSticky is kept, so it can still be detonated after switching back.
+    private void OnDisable()
+    {
+        CancelInvoke();
+        reloading = false;
+        readyToShoot = true;
+        allowInvoke = true;
     }
 
     private void Update()
@@ -66,6 +79,15 @@ public class GrenadeLauncher : MonoBehaviour
 
         if (readyToShoot && shooting && currentAmmo > 0)
             Shoot();
+
+        //sticky: first press fires, next press detonates
+        if (Input.GetKeyDown(KeyCode.Mouse1))
+        {
+            if (activeSticky != null)
+                activeSticky.Detonate();
+            else
+                activeSticky = Launch(stickyBullet, stickyShootForce, 0f).GetComponent<StickyProjectile>();
+        }
     }
 
     private void Shoot()
@@ -78,20 +100,7 @@ public class GrenadeLauncher : MonoBehaviour
         }
         readyToShoot = false;
 
-        Ray ray = fpsCam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0));
-        RaycastHit hit;
-        Vector3 targetPoint;
-        if (Physics.Raycast(ray, out hit))
-            targetPoint = hit.point;
-        else
-            targetPoint = ray.GetPoint(75);
-
-        Vector3 direction = targetPoint - attackPoint.position;
-
-        Rigidbody rb = Instantiate(bullet, attackPoint.position, Quaternion.identity).GetComponent<Rigidbody>();
-        rb.transform.forward = direction.normalized;
-        rb.AddForce(direction.normalized * shootForce, ForceMode.Impulse);
-        rb.AddForce(fpsCam.transform.up * upwardForce, ForceMode.Impulse);
+        Launch(bullet, shootForce, upwardForce);
 
         currentAmmo--;
 
@@ -105,6 +114,25 @@ public class GrenadeLauncher : MonoBehaviour
             audioSource.PlayOneShot(lastShotSound, 2f);
         else if (shootSounds.Length > 0)
             audioSource.PlayOneShot(shootSounds[Random.Range(0, shootSounds.Length)], 2f);
+    }
+
+    private GameObject Launch(GameObject prefab, float force, float upForce)
+    {
+        Ray ray = fpsCam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0));
+        RaycastHit hit;
+        Vector3 targetPoint;
+        if (Physics.Raycast(ray, out hit))
+            targetPoint = hit.point;
+        else
+            targetPoint = ray.GetPoint(75);
+
+        Vector3 direction = targetPoint - attackPoint.position;
+
+        Rigidbody rb = Instantiate(prefab, attackPoint.position, Quaternion.identity).GetComponent<Rigidbody>();
+        rb.transform.forward = direction.normalized;
+        rb.AddForce(direction.normalized * force, ForceMode.Impulse);
+        rb.AddForce(fpsCam.transform.up * upForce, ForceMode.Impulse);
+        return rb.gameObject;
     }
 
     private void ResetShot()

@@ -1710,11 +1710,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GrenadeLauncher
   bullet: {fileID: 110513788663219339, guid: 911ba33ec544613439bf893ef4652c4d, type: 3}
+  stickyBullet: {fileID: 110513788663219339, guid: a8185db733ae46b78a98c771dc83b102, type: 3}
   fireRate: 0.35
   reloadTime: 1.6
   magazineSize: 6
   shootForce: 75
   upwardForce: 10
+  stickyShootForce: 50
   playerUI: {fileID: 784970843898778089}
   fpsCam: {fileID: 1415088193780111945}
   attackPoint: {fileID: 1903907831430560140}

@@ -35,6 +35,18 @@ public class Shotgun : MonoBehaviour
             playerUI.UpdateAmmo(currentAmmo);
     }
 
+    void OnEnable()
+    {
+        if (playerUI != null)
+            playerUI.UpdateAmmo(currentAmmo);
+    }
+
+    // Switching away kills the reload coroutine, so clear the reloading flag with it.
+    void OnDisable()
+    {
+        CancelReload();
+    }
+
     void Update()
     {
         if (PauseMenu.isMenuOpen) return;

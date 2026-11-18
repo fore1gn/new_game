@@ -38,10 +38,19 @@ public class RocketLauncher : MonoBehaviour
         audioSource = GetComponent<AudioSource>();
     }
 
+    // Weapon switched away: drop pending reload/fire-rate timers so nothing is stuck when re-equipped.
+    private void OnDisable()
+    {
+        CancelInvoke();
+        reloading = false;
+        readyToShoot = true;
+        allowInvoke = true;
+    }
+
     private void Update()
     {
         if (PauseMenu.isMenuOpen) return;
-        
+
         MyInput();
         
         if (playerUI != null)

@@ -36,6 +36,25 @@ public class Mano_Character : MonoBehaviour
         defaultFOV = playerCamera.fieldOfView;
     }
 
+    void OnEnable()
+    {
+        if (TProjectileSlider != null)
+            TProjectileSlider.gameObject.SetActive(true);
+    }
+
+    void OnDisable()
+    {
+        if (TProjectileSlider != null)
+            TProjectileSlider.gameObject.SetActive(false);
+
+        // Switching away mid FOV effect stops the coroutine, so restore the FOV.
+        if (fovCoroutine != null)
+        {
+            playerCamera.fieldOfView = defaultFOV;
+            fovCoroutine = null;
+        }
+    }
+
     void Update()
     {
         if (PauseMenu.isMenuOpen) return;
@@ -67,7 +86,7 @@ public class Mano_Character : MonoBehaviour
         TProjectile proj = projectile.GetComponent<TProjectile>();
         if (proj != null)
         {
-            proj.player = transform;
+            proj.player = GetComponentInParent<Player>().transform; // teleport the player, not the weapon object
             proj.OnProjectileCollision += OnProjectileHit;
         }
 
@@ -78,6 +97,9 @@ public class Mano_Character : MonoBehaviour
     private void OnProjectileHit()
     {
         hasActiveProjectile = false;
+
+        // Projectile can land after switching weapons; coroutines can't start on an inactive object.
+        if (!isActiveAndEnabled) return;
 
         if (fovCoroutine != null)
             StopCoroutine(fovCoroutine);

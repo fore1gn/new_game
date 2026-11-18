@@ -28,6 +28,12 @@ public class PlayerUI : MonoBehaviour
         ammoText.text = current.ToString();
     }
     
+    public void ClearAmmo()
+    {
+        if (ammoText != null)
+            ammoText.text = "";
+    }
+
     public void UpdateAmmo(int current)
     {
         if (ammoText != null)
