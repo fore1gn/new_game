@@ -126,12 +126,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 45d69b8cd5fe4a958f3cd30b880e7543, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StickyProjectile
+  unlandedLifetime: 5
   explosionForce: 32
   explosionRadius: 4
+  launchAngle: 45
   affectedLayers:
     serializedVersion: 2
     m_Bits: 9
-  explosionEffect: {fileID: 1000012903210382, guid: 03b44257472e8a348a1b28fb46dd4a7f, type: 3}
+  explosionEffect: {fileID: 6476602080948590286, guid: ffe5d0fd8ae1a3b44aa9c3deb4e923e4, type: 3}
   explosionSound: {fileID: 8300000, guid: 34f29246c869c5c4bb034c117c1eb9bb, type: 3}
   explosionVolume: 0.6
 --- !u!54 &2184571279505511428

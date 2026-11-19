@@ -15,7 +15,10 @@ public class GrenadeLauncher : MonoBehaviour
     public float stickyShootForce;
     public float stickyCooldown = 1f; // after detonating, before the next sticky can be fired
 
+    //ammo: currentAmmo is what's in the magazine (shared by both fire modes); reloads pull from the player's reserve
+    public AmmoType ammoType = AmmoType.Grenade;
     private int currentAmmo;
+    private AmmoInventory ammoInventory;
 
     //magazine size ui
     public PlayerUI playerUI;
@@ -41,6 +44,7 @@ public class GrenadeLauncher : MonoBehaviour
         currentAmmo = magazineSize;
         readyToShoot = true;
         audioSource = GetComponent<AudioSource>();
+        ammoInventory = GetComponentInParent<AmmoInventory>();
     }
 
     // Weapon switched away: drop pending reload/fire-rate timers so nothing is stuck when re-equipped.
@@ -61,21 +65,17 @@ public class GrenadeLauncher : MonoBehaviour
         MyInput();
 
         if (playerUI != null)
-            playerUI.SetAmmo(currentAmmo);
+            playerUI.SetAmmo(currentAmmo, ammoInventory.Get(ammoType));
     }
 
     private void MyInput()
     {
         shooting = Input.GetKeyDown(KeyCode.Mouse0);
 
-        if (Input.GetKeyDown(KeyCode.R) && currentAmmo < magazineSize && !reloading) Reload();
-
-        bool autoReloadPartial = PauseMenu.isAutoReloadEnabled;
-        if (!reloading)
+        //reloading: on R, when empty, or whenever not firing if auto reload is on
+        if (!reloading && CanReload())
         {
-            if (currentAmmo <= 0)
-                Reload();
-            else if (autoReloadPartial && currentAmmo < magazineSize && !shooting)
+            if (Input.GetKeyDown(KeyCode.R) || currentAmmo <= 0 || (PauseMenu.isAutoReloadEnabled && !shooting))
                 Reload();
         }
 
@@ -149,6 +149,11 @@ public class GrenadeLauncher : MonoBehaviour
         allowInvoke = true;
     }
 
+    private bool CanReload()
+    {
+        return currentAmmo < magazineSize && ammoInventory.Get(ammoType) > 0;
+    }
+
     private void Reload()
     {
         reloading = true;
@@ -159,15 +164,21 @@ public class GrenadeLauncher : MonoBehaviour
     {
         if (!reloading) return;
 
+        if (ammoInventory.Take(ammoType, 1) == 0)
+        {
+            reloading = false;
+            return;
+        }
+
         if (reloadSound != null)
         {
             audioSource.clip = reloadSound;
             audioSource.Play();
         }
 
-        currentAmmo = Mathf.Min(currentAmmo + 1, magazineSize);
+        currentAmmo++;
 
-        if (currentAmmo < magazineSize)
+        if (CanReload())
             Invoke("ReloadOneBullet", reloadTime);
         else
             reloading = false;

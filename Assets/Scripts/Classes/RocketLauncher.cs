@@ -10,8 +10,11 @@ public class RocketLauncher : MonoBehaviour
     public int magazineSize;
     public float shootForce, upwardForce;
 
+    //ammo: currentAmmo is what's in the magazine; reloads pull from the player's reserve
+    public AmmoType ammoType = AmmoType.Rocket;
     private int currentAmmo;
-    
+    private AmmoInventory ammoInventory;
+
     //magazine size ui
     public PlayerUI playerUI;
     
@@ -36,6 +39,7 @@ public class RocketLauncher : MonoBehaviour
         currentAmmo = magazineSize;
         readyToShoot = true;
         audioSource = GetComponent<AudioSource>();
+        ammoInventory = GetComponentInParent<AmmoInventory>();
     }
 
     // Weapon switched away: drop pending reload/fire-rate timers so nothing is stuck when re-equipped.
@@ -54,22 +58,17 @@ public class RocketLauncher : MonoBehaviour
         MyInput();
         
         if (playerUI != null)
-            playerUI.SetAmmo(currentAmmo);
+            playerUI.SetAmmo(currentAmmo, ammoInventory.Get(ammoType));
     }
 
     private void MyInput()
     {
         shooting = Input.GetKeyDown(KeyCode.Mouse0);
-        
-        //reloading
-        if (Input.GetKeyDown(KeyCode.R) && currentAmmo < magazineSize && !reloading) Reload();
 
-        bool autoReloadPartial = PauseMenu.isAutoReloadEnabled;
-        if (!reloading)
+        //reloading: on R, when empty, or whenever not firing if auto reload is on
+        if (!reloading && CanReload())
         {
-            if (currentAmmo <= 0)
-                Reload();
-            else if (autoReloadPartial && currentAmmo < magazineSize && !shooting)
+            if (Input.GetKeyDown(KeyCode.R) || currentAmmo <= 0 || (PauseMenu.isAutoReloadEnabled && !shooting))
                 Reload();
         }
 
@@ -130,15 +129,26 @@ public class RocketLauncher : MonoBehaviour
         allowInvoke = true;
     }
     
+    private bool CanReload()
+    {
+        return currentAmmo < magazineSize && ammoInventory.Get(ammoType) > 0;
+    }
+
     private void Reload()
     {
         reloading = true;
         Invoke("ReloadOneBullet", reloadTime);
     }
-    
+
     private void ReloadOneBullet()
     {
         if (!reloading) return;
+
+        if (ammoInventory.Take(ammoType, 1) == 0)
+        {
+            reloading = false;
+            return;
+        }
 
         if (reloadSound != null)
         {
@@ -146,9 +156,9 @@ public class RocketLauncher : MonoBehaviour
             audioSource.Play();
         }
 
-        currentAmmo = Mathf.Min(currentAmmo + 1, magazineSize);
+        currentAmmo++;
 
-        if (currentAmmo < magazineSize)
+        if (CanReload())
         {
             Invoke("ReloadOneBullet", reloadTime);
         }

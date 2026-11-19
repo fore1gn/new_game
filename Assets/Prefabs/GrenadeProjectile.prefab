@@ -136,7 +136,7 @@ MonoBehaviour:
   affectedLayers:
     serializedVersion: 2
     m_Bits: 0
-  explosionEffect: {fileID: 1000012903210382, guid: 03b44257472e8a348a1b28fb46dd4a7f, type: 3}
+  explosionEffect: {fileID: 6476602080948590286, guid: ffe5d0fd8ae1a3b44aa9c3deb4e923e4, type: 3}
   explosionDecal: {fileID: 5363369094058621857, guid: b39d71ceef4428d4bb1c547a623e2b85, type: 3}
   decalSize: 2
   decalLifetime: 10

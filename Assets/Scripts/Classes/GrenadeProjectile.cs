@@ -15,8 +15,8 @@ public class GrenadeProjectile : MonoBehaviour
     [SerializeField] private float explosionForce = 20f;
     [SerializeField] private float explosionRadius = 5f;
     [SerializeField] private LayerMask affectedLayers;
-    //[SerializeField] private ParticleSystem explosionEffect; //for particles
-    [SerializeField] private GameObject explosionEffect; //for prefab
+    [SerializeField] private ParticleSystem explosionEffect; //for particles
+    //[SerializeField] private GameObject explosionEffect; //for prefab
 
     [Header("Decal")]
     [SerializeField] private DecalProjector explosionDecal;
@@ -142,13 +142,13 @@ public class GrenadeProjectile : MonoBehaviour
         if (explosionEffect != null)
         {
             //for particle system
-            //ParticleSystem effect = Instantiate(explosionEffect, transform.position, Quaternion.identity);
-            //effect.Play();
-            //Destroy(effect.gameObject, effect.main.duration);\
+            ParticleSystem effect = Instantiate(explosionEffect, transform.position, Quaternion.identity);
+            effect.Play();
+            Destroy(effect.gameObject, effect.main.duration);
 
             //for prefab vfx
-            GameObject effect = Instantiate(explosionEffect, transform.position, Quaternion.FromToRotation(Vector3.up, collision.contacts[0].normal));
-            Destroy(effect, 0.8f);
+            //GameObject effect = Instantiate(explosionEffect, transform.position, Quaternion.FromToRotation(Vector3.up, collision.contacts[0].normal));
+            //Destroy(effect, 0.8f);
         }
         
         if (destroyOnContact) {

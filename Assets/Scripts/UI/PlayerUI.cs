@@ -23,22 +23,23 @@ public class PlayerUI : MonoBehaviour
         return maxSpeed;
     }
     
-    public void SetAmmo(int current)
+    // Magazine weapons: rounds loaded / rounds carried in reserve.
+    public void SetAmmo(int loaded, int reserve)
     {
-        ammoText.text = current.ToString();
+        if (ammoText != null)
+            ammoText.text = $"{loaded} / {reserve}";
     }
-    
+
+    // Weapons with no reserve.
+    public void SetAmmo(int count)
+    {
+        if (ammoText != null)
+            ammoText.text = count.ToString();
+    }
+
     public void ClearAmmo()
     {
         if (ammoText != null)
             ammoText.text = "";
-    }
-
-    public void UpdateAmmo(int current)
-    {
-        if (ammoText != null)
-        {
-                ammoText.text = current.ToString();
-        }
     }
 }

@@ -11,7 +11,8 @@ public class StickyProjectile : MonoBehaviour
     [Tooltip("Launch angle above horizontal once you're 1 m or more from the sticky. 90 = straight up.")]
     [SerializeField] private float launchAngle = 45f;
     [SerializeField] private LayerMask affectedLayers;
-    [SerializeField] private GameObject explosionEffect;
+    [SerializeField] private ParticleSystem explosionEffect; //for particles
+    //[SerializeField] private GameObject explosionEffect; //for prefab
 
     [Header("Audio")]
     [SerializeField] private AudioClip explosionSound;
@@ -73,7 +74,15 @@ public class StickyProjectile : MonoBehaviour
         }
 
         if (explosionEffect != null)
-            Destroy(Instantiate(explosionEffect, transform.position, Quaternion.identity), 0.8f);
+        {
+            //for particle system
+            ParticleSystem effect = Instantiate(explosionEffect, transform.position, Quaternion.identity);
+            effect.Play();
+            Destroy(effect.gameObject, effect.main.duration);
+
+            //for prefab vfx
+            //Destroy(Instantiate(explosionEffect, transform.position, Quaternion.identity), 0.8f);
+        }
 
         if (explosionSound != null)
             AudioSource.PlayClipAtPoint(explosionSound, transform.position, explosionVolume);

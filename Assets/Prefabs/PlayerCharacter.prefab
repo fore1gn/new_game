@@ -1024,6 +1024,7 @@ GameObject:
   - component: {fileID: -4328515852832497363}
   - component: {fileID: 700740568654959758}
   - component: {fileID: 7690273971133028838}
+  - component: {fileID: 3290523938291328535}
   m_Layer: 3
   m_Name: PlayerCharacter
   m_TagString: Untagged
@@ -1288,21 +1289,43 @@ MonoBehaviour:
   weapons:
   - weapon: {fileID: 1395391465181489466}
     viewmodelFov: 60.1
-    groundAccel: 95
+    groundAccel: 100
     airAccel: 30
   - weapon: {fileID: 8062086713317648116}
     viewmodelFov: 80.5
-    groundAccel: 115
+    groundAccel: 100
     airAccel: 50
   - weapon: {fileID: 8616642735457195513}
     viewmodelFov: 70
-    groundAccel: 85
+    groundAccel: 100
     airAccel: 40
   - weapon: {fileID: 5306758439375118914}
     viewmodelFov: 86.6
     groundAccel: 130
     airAccel: 50
   viewmodelCamera: {fileID: 791717682980245542}
+--- !u!114 &3290523938291328535
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7294656547227123730}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bdce62839d37437c92baede2cb5fae0a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AmmoInventory
+  ammo:
+  - type: 0
+    amount: 10
+    max: 20
+  - type: 1
+    amount: 12
+    max: 24
+  - type: 2
+    amount: 2
+    max: 12
 --- !u!1 &7745573680858478304
 GameObject:
   m_ObjectHideFlags: 0
@@ -2382,6 +2405,7 @@ MonoBehaviour:
   upwardForce: 10
   stickyShootForce: 50
   stickyCooldown: 0
+  ammoType: 1
   playerUI: {fileID: 784970843898778089}
   fpsCam: {fileID: 1415088193780111945}
   attackPoint: {fileID: 1311448820839051640}
@@ -2735,6 +2759,7 @@ MonoBehaviour:
   magazineSize: 5
   shootForce: 38
   upwardForce: 0
+  ammoType: 0
   playerUI: {fileID: 784970843898778089}
   fpsCam: {fileID: 1415088193780111945}
   attackPoint: {fileID: 3648238678428137658}

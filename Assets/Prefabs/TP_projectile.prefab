@@ -132,7 +132,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a655313f8bdcf6d45a5e01ee670d496f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TProjectile
-  player: {fileID: 4889636728625719848, guid: 2a9d023b3b350a74a8dd9018030837d0, type: 3}
+  player: {fileID: 0}
 --- !u!135 &-6157250779254999435
 SphereCollider:
   m_ObjectHideFlags: 0
