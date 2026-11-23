@@ -138,7 +138,7 @@ MonoBehaviour:
     m_Bits: 0
   explosionEffect: {fileID: 6476602080948590286, guid: ffe5d0fd8ae1a3b44aa9c3deb4e923e4, type: 3}
   explosionDecal: {fileID: 5363369094058621857, guid: b39d71ceef4428d4bb1c547a623e2b85, type: 3}
-  decalSize: 2
+  decalSize: 5
   decalLifetime: 10
   explosionSound: {fileID: 8300000, guid: 34f29246c869c5c4bb034c117c1eb9bb, type: 3}
   explosionVolume: 0.6

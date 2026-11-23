@@ -103,7 +103,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 312420e7960934bbaa47d364e225cd0c, type: 3}
   m_Name: FreeOutline
   m_EditorClassIdentifier: LineworkLite::LineworkLite.FreeOutline.FreeOutline
-  m_Active: 1
+  m_Active: 0
   settings: {fileID: 11400000, guid: 8b8eafa20b7fb174c81d8c8e751d4f01, type: 2}
   shaders:
     mask: {fileID: 4800000, guid: 19ae7b440d27f4f9990007afdc74ddaf, type: 3}

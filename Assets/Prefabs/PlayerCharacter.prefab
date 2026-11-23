@@ -182,8 +182,8 @@ Camera:
     width: 1
     height: 1
   near clip plane: 0.01
-  far clip plane: 1000
-  field of view: 90
+  far clip plane: 10000
+  field of view: 75
   orthographic: 0
   orthographic size: 5
   m_Depth: 0
@@ -1616,7 +1616,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f2ea6d3963467bb4eb8109deb5cce96f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Shotgun
-  startingAmmo: 2
+  ammoType: 2
   range: 25
   fireRate: 0.25
   grenadeProjectile: {fileID: 8094139711935626709, guid: 2cf4b1e0852d75d45b4bfff816d138bf, type: 3}
@@ -2083,6 +2083,7 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects:
     - {fileID: -516098083770646512, guid: e48d7f0889e9ea842b135b20cd526cdd, type: 3}
+    - {fileID: 9154361169087418623, guid: e48d7f0889e9ea842b135b20cd526cdd, type: 3}
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e48d7f0889e9ea842b135b20cd526cdd, type: 3}
