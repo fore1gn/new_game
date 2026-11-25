@@ -41,6 +41,14 @@ public class Player : MonoBehaviour, ICharacterController
 	private Collider[] _colliders;
 	public static bool _isRespawning = false;
 
+	// DEBUG noclip (toggled with N in editor/development builds).
+	const float NoclipSpeed = 20f;
+	const float NoclipBoostMultiplier = 3f;
+	const float NoclipSharpness = 15f;
+	bool _noclip;
+	float _flyVertical;
+	bool _flyBoost;
+
 	void Awake()
 	{
 		_motor = GetComponent<KinematicCharacterMotor>();
@@ -62,6 +70,7 @@ public class Player : MonoBehaviour, ICharacterController
 		if (_isRespawning)
 		{
 			_moveInput = Vector2.zero;
+			_flyVertical = 0f;
 			_jumpInput = false;
 			if (playerUI != null)
 				playerUI.SetSpeed(0f);
@@ -71,11 +80,28 @@ public class Player : MonoBehaviour, ICharacterController
 		if (PauseMenu.isMenuOpen)
 		{
 			_moveInput = Vector2.zero;
+			_flyVertical = 0f;
 			return;
 		}
 
 		UpdateInput();
 		playerUI.SetSpeed(Speed);
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+		if (Keyboard.current != null)
+		{
+			// DEBUG: hardcoded teleport.
+			if (Keyboard.current.tKey.wasPressedThisFrame)
+			{
+				_motor.SetPosition(new Vector3(-452.557007f, 124.470001f, 328.823486f));
+				_motor.BaseVelocity = Vector3.zero;
+			}
+
+			// DEBUG: hardcoded noclip toggle.
+			if (Keyboard.current.nKey.wasPressedThisFrame)
+				SetNoclip(!_noclip);
+		}
+#endif
 	}
 
 	void UpdateInput()
@@ -83,6 +109,8 @@ public class Player : MonoBehaviour, ICharacterController
 		_moveInput = InputSystem.actions["Move"].ReadValue<Vector2>();
 		_jumpInput = InputSystem.actions["Jump"].WasPressedThisFrame() || Mouse.current.scroll.y.ReadValue() < -0.1f;
 		_inputRot = mainCamera.transform.rotation;
+		_flyVertical = (InputSystem.actions["Jump"].IsPressed() ? 1f : 0f) - (InputSystem.actions["Crouch"].IsPressed() ? 1f : 0f);
+		_flyBoost = InputSystem.actions["Sprint"].IsPressed();
 
 		if (_jumpInput)
 			_jumpBufferCounter = jumpBufferTime;
@@ -98,7 +126,32 @@ public class Player : MonoBehaviour, ICharacterController
 			return;
 		}
 
+		if (_noclip)
+		{
+			NoclipVelocity(ref currentVelocity, deltaTime);
+			return;
+		}
+
 		VelocitySet(ref currentVelocity, deltaTime);
+	}
+
+	void SetNoclip(bool enabled)
+	{
+		_noclip = enabled;
+		_motor.SetCapsuleCollisionsActivation(!enabled);
+		_motor.SetMovementCollisionsSolvingActivation(!enabled);
+		_motor.SetGroundSolvingActivation(!enabled);
+		_motor.BaseVelocity = Vector3.zero;
+		_jumpBufferCounter = 0f;
+	}
+
+	void NoclipVelocity(ref Vector3 currentVelocity, float dt)
+	{
+		// Fly where the camera looks. Jump/Crouch go straight up/down, Sprint speeds up.
+		Vector3 dir = _inputRot * new Vector3(_moveInput.x, 0f, _moveInput.y) + _motor.CharacterUp * _flyVertical;
+		float speed = NoclipSpeed * (_flyBoost ? NoclipBoostMultiplier : 1f);
+		Vector3 target = Vector3.ClampMagnitude(dir, 1f) * speed;
+		currentVelocity = Vector3.Lerp(currentVelocity, target, 1f - Mathf.Exp(-NoclipSharpness * dt));
 	}
 
 	public void UpdateRotation(ref Quaternion currentRotation, float deltaTime)
