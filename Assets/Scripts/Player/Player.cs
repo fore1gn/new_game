@@ -11,6 +11,9 @@ public class Player : MonoBehaviour, ICharacterController
 	[SerializeField] Camera mainCamera;
 	[SerializeField] PlayerUI playerUI;
 
+	[Header("Health")]
+	[SerializeField] int maxHealth = 5;
+
 	[Header("Respawn")]
 	[SerializeField] private float respawnTime = 3f;
 
@@ -27,6 +30,8 @@ public class Player : MonoBehaviour, ICharacterController
 	public event Action OnJump;
 	public event Action OnLand;
 	public float Speed => _motor.Velocity.magnitude;
+	public int Health => _health;
+	public int MaxHealth => maxHealth;
 
 	KinematicCharacterMotor _motor;
 	Quaternion _inputRot;
@@ -40,6 +45,7 @@ public class Player : MonoBehaviour, ICharacterController
 	private Renderer[] _renderers;
 	private Collider[] _colliders;
 	public static bool _isRespawning = false;
+	int _health;
 
 	// DEBUG noclip (toggled with N in editor/development builds).
 	const float NoclipSpeed = 20f;
@@ -55,6 +61,7 @@ public class Player : MonoBehaviour, ICharacterController
 		// Assign in Awake (not Start): the motor registers with KinematicCharacterSystem on
 		// instantiate, and the system's FixedUpdate can tick before this object's Start runs.
 		_motor.CharacterController = this;
+		_health = maxHealth;
 		_renderers = GetComponentsInChildren<Renderer>(true);
 		_colliders = GetComponentsInChildren<Collider>(true);
 	}
@@ -267,6 +274,16 @@ public class Player : MonoBehaviour, ICharacterController
 		}
 	}
 
+	public void TakeDamage(int amount)
+	{
+		if (_isRespawning || amount <= 0)
+			return;
+
+		_health = Mathf.Max(_health - amount, 0);
+		if (_health == 0)
+			InstantKill();
+	}
+
 	public void InstantKill()
 	{
 		if (_isRespawning)
@@ -297,6 +314,7 @@ public class Player : MonoBehaviour, ICharacterController
 		transform.rotation = respawnRotation;
 		_inputRot = respawnRotation;
 		_motor.BaseVelocity = Vector3.zero;
+		_health = maxHealth;
 
 		SetPlayerVisibleAndCollidable(true);
 		_isRespawning = false;
