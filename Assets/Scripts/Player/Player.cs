@@ -97,10 +97,15 @@ public class Player : MonoBehaviour, ICharacterController
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 		if (Keyboard.current != null)
 		{
-			// DEBUG: hardcoded teleport.
+			// DEBUG: hardcoded teleports.
 			if (Keyboard.current.tKey.wasPressedThisFrame)
 			{
-				_motor.SetPosition(new Vector3(-452.557007f, 124.470001f, 328.823486f));
+				_motor.SetPosition(new Vector3(-427.79f, 84.38f, 275.70f));
+				_motor.BaseVelocity = Vector3.zero;
+			}
+			if (Keyboard.current.yKey.wasPressedThisFrame)
+			{
+				_motor.SetPosition(new Vector3(-189f, -70.5f, 221.88f));
 				_motor.BaseVelocity = Vector3.zero;
 			}
 

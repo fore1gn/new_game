@@ -10,9 +10,10 @@ using KinematicCharacterController;
 //
 // Put this on the platform. The platform, button and counterweight are separate objects (the
 // button and counterweight must NOT be children of the platform). Each needs a PhysicsMover,
-// which adds a kinematic Rigidbody. The platform and button also need a collider. The
-// PhysicsMovers are what make the character controller carry the player along when they stand
-// on one.
+// which adds a kinematic Rigidbody; the PhysicsMover is what makes the character controller
+// carry the player along. Only the platform has a collider. The button is just a visual that
+// sinks when the player stands on the platform with their feet over it. (Two moving colliders
+// side by side make the character controller fling the player when the lift goes down.)
 [DefaultExecutionOrder(-200)] // Before KinematicCharacterSystem (-100), which moves the movers.
 [RequireComponent(typeof(PhysicsMover))]
 public class Elevator : MonoBehaviour
@@ -34,7 +35,7 @@ public class Elevator : MonoBehaviour
 	[SerializeField, Min(0.01f)] float slowDownTime = 0.75f;
 
 	[Header("Button")]
-	[Tooltip("How far the button sinks when pressed. Keep it less than how far the button sticks up above the platform, or the player ends up standing on the platform instead of the button.")]
+	[Tooltip("How far the button sinks when pressed. Set it to how far the button sticks up above the platform's collider to make it flush.")]
 	[SerializeField, Min(0f)] float pressDepth = 0.08f;
 	[Tooltip("Seconds the button takes to sink, and to come back up.")]
 	[SerializeField, Min(0.01f)] float pressDuration = 0.25f;
@@ -50,10 +51,13 @@ public class Elevator : MonoBehaviour
 	MoverDriver _platformDriver;
 	MoverDriver _buttonDriver;
 	MoverDriver _counterweightDriver; // null if there is no counterweight
+	Rigidbody _platformBody;
 
 	Vector3 _startPosition;       // where the platform is placed in the scene
 	Vector3 _endPosition;         // the other end
 	Vector3 _buttonOffset;        // button position relative to the platform, when not pressed
+	Vector2 _buttonCenter;        // the button's middle seen from above (x, z)
+	float _buttonRadius;
 	Vector3 _counterweightStart;  // where the counterweight is placed in the scene
 	float _counterweightRatio;    // metres the counterweight moves per metre the platform moves
 
@@ -73,6 +77,7 @@ public class Elevator : MonoBehaviour
 		// Assign the controllers in Awake, not Start: the movers register with
 		// KinematicCharacterSystem when enabled, and the system can tick before Start runs.
 		_platformDriver = Attach(GetComponent<PhysicsMover>());
+		_platformBody = GetComponent<Rigidbody>();
 		_startPosition = _platformDriver.Position;
 		_endPosition = _startPosition + Vector3.up * travelDistance;
 
@@ -94,6 +99,19 @@ public class Elevator : MonoBehaviour
 			_counterweightStart = _counterweightDriver.Position;
 			_counterweightRatio = counterweightDistance / Mathf.Max(Mathf.Abs(travelDistance), 0.0001f);
 		}
+
+		// The lift only moves vertically, so the button's outline seen from above never moves.
+		if (button.TryGetComponent(out Renderer buttonRenderer))
+		{
+			Bounds bounds = buttonRenderer.bounds;
+			_buttonCenter = new Vector2(bounds.center.x, bounds.center.z);
+			_buttonRadius = Mathf.Min(bounds.extents.x, bounds.extents.z);
+		}
+		else
+			Debug.LogError("Elevator: the button needs a renderer, which is used to work out where it is.", this);
+
+		if (button.TryGetComponent(out Collider _))
+			Debug.LogWarning("Elevator: remove the button's collider. The player should only stand on the platform's collider, or the lift can fling them when it goes down.", this);
 	}
 
 	static MoverDriver Attach(PhysicsMover mover)
@@ -180,13 +198,17 @@ public class Elevator : MonoBehaviour
 		return CallResult.Coming;
 	}
 
-	// True if any KCC character (the player) is standing on the button.
+	// True if any KCC character (the player) is standing on the platform with their feet over the button.
 	bool IsSomeoneOnButton()
 	{
 		foreach (KinematicCharacterMotor motor in KinematicCharacterSystem.CharacterMotors)
 		{
 			Collider ground = motor.GroundingStatus.GroundCollider;
-			if (motor.GroundingStatus.IsStableOnGround && ground != null && ground.attachedRigidbody == button.Rigidbody)
+			if (!motor.GroundingStatus.IsStableOnGround || ground == null || ground.attachedRigidbody != _platformBody)
+				continue;
+
+			Vector3 feet = motor.TransientPosition;
+			if (Vector2.Distance(new Vector2(feet.x, feet.z), _buttonCenter) <= _buttonRadius)
 				return true;
 		}
 		return false;
