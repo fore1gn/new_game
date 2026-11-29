@@ -1305,7 +1305,7 @@ MonoBehaviour:
     airAccel: 40
   - weapon: {fileID: 5306758439375118914}
     viewmodelFov: 86.6
-    groundAccel: 130
+    groundAccel: 120
     airAccel: 50
   viewmodelCamera: {fileID: 791717682980245542}
 --- !u!114 &3290523938291328535
