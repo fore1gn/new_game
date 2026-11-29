@@ -55,6 +55,10 @@ public class Player : MonoBehaviour, ICharacterController
 	float _flyVertical;
 	bool _flyBoost;
 
+	// The zip line the player is hanging from, or null. While it is set, the zip line moves the
+	// player, and gravity, movement input and ground snapping are off.
+	ZipLine _zipLine;
+
 	void Awake()
 	{
 		_motor = GetComponent<KinematicCharacterMotor>();
@@ -138,6 +142,13 @@ public class Player : MonoBehaviour, ICharacterController
 			return;
 		}
 
+		if (_zipLine != null)
+		{
+			// Go exactly where the zip line holds the player this tick.
+			currentVelocity = (_zipLine.RiderPosition - _motor.TransientPosition) / deltaTime;
+			return;
+		}
+
 		if (_noclip)
 		{
 			NoclipVelocity(ref currentVelocity, deltaTime);
@@ -155,6 +166,21 @@ public class Player : MonoBehaviour, ICharacterController
 		_motor.SetGroundSolvingActivation(!enabled);
 		_motor.BaseVelocity = Vector3.zero;
 		_jumpBufferCounter = 0f;
+	}
+
+	// Called by ZipLine when the player grabs its handle.
+	public void GrabZipLine(ZipLine zipLine)
+	{
+		_zipLine = zipLine;
+		_jumpBufferCounter = 0f;
+		_motor.SetGroundSolvingActivation(false); // or ground snapping keeps the player on the floor
+	}
+
+	// Called by ZipLine when it lets go of the player. They keep the speed they had and fall from there.
+	public void LetGoOfZipLine()
+	{
+		_zipLine = null;
+		_motor.SetGroundSolvingActivation(!_noclip);
 	}
 
 	void NoclipVelocity(ref Vector3 currentVelocity, float dt)

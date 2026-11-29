@@ -81,10 +81,20 @@ public class Elevator : MonoBehaviour
 		_startPosition = _platformDriver.Position;
 		_endPosition = _startPosition + Vector3.up * travelDistance;
 
+		// Attach the counterweight before bailing out over a missing button. KinematicCharacterSystem
+		// asks every mover for its pose each tick, and a mover with no controller throws there, which
+		// stops the system before it moves the player.
+		if (counterweight != null)
+		{
+			_counterweightDriver = Attach(counterweight);
+			_counterweightStart = _counterweightDriver.Position;
+			_counterweightRatio = counterweightDistance / Mathf.Max(Mathf.Abs(travelDistance), 0.0001f);
+		}
+
 		if (button == null)
 		{
-			Debug.LogError("Elevator: no button assigned.", this);
-			enabled = false; // the platform stays where it is
+			Debug.LogError("Elevator: no button assigned, so the lift won't work. Add a PhysicsMover to the button and drag it into Button.", this);
+			enabled = false; // the platform and counterweight stay where they are
 			return;
 		}
 		if (button.transform.IsChildOf(transform) || (counterweight != null && counterweight.transform.IsChildOf(transform)))
@@ -92,13 +102,6 @@ public class Elevator : MonoBehaviour
 
 		_buttonDriver = Attach(button);
 		_buttonOffset = _buttonDriver.Position - _startPosition;
-
-		if (counterweight != null)
-		{
-			_counterweightDriver = Attach(counterweight);
-			_counterweightStart = _counterweightDriver.Position;
-			_counterweightRatio = counterweightDistance / Mathf.Max(Mathf.Abs(travelDistance), 0.0001f);
-		}
 
 		// The lift only moves vertically, so the button's outline seen from above never moves.
 		if (button.TryGetComponent(out Renderer buttonRenderer))
@@ -196,6 +199,13 @@ public class Elevator : MonoBehaviour
 		_state = State.Starting;
 		_startTimer = startDelay;
 		return CallResult.Coming;
+	}
+
+	// Sends the lift back to where it is placed in the scene, e.g. when the player has left the top on
+	// the zip line. Does nothing if the lift is already there or already on the move.
+	public CallResult ReturnToStart()
+	{
+		return CallTo(_startPosition);
 	}
 
 	// True if any KCC character (the player) is standing on the platform with their feet over the button.
