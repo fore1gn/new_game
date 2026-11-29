@@ -1138,6 +1138,9 @@ MonoBehaviour:
   friction: 12
   jumpHeight: 12
   jumpBufferTime: 0.025
+  noStandLayers:
+    serializedVersion: 2
+    m_Bits: 512
 --- !u!54 &2806561247974497278
 Rigidbody:
   m_ObjectHideFlags: 0

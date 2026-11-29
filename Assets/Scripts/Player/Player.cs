@@ -26,6 +26,8 @@ public class Player : MonoBehaviour, ICharacterController
 	[SerializeField] float friction = 12f;
 	[SerializeField] float jumpHeight = 12f;
 	[SerializeField] float jumpBufferTime = 0.2f;
+	[Tooltip("Layers the player can't stand on, however gentle the slope. The player slides off them like off a slope that's too steep, and can't walk or step up onto them. Keep these layers ticked in the motor's Stable Ground Layers, or the player can push back up them.")]
+	[SerializeField] LayerMask noStandLayers;
 
 	public event Action OnJump;
 	public event Action OnLand;
@@ -65,6 +67,8 @@ public class Player : MonoBehaviour, ICharacterController
 		// Assign in Awake (not Start): the motor registers with KinematicCharacterSystem on
 		// instantiate, and the system's FixedUpdate can tick before this object's Start runs.
 		_motor.CharacterController = this;
+		if ((noStandLayers.value & ~_motor.StableGroundLayers.value) != 0)
+			Debug.LogWarning("Player: tick the No Stand Layers in the motor's Stable Ground Layers too. Otherwise the motor doesn't notice the player is on them, and the player can push back up them.", this);
 		_health = maxHealth;
 		_renderers = GetComponentsInChildren<Renderer>(true);
 		_colliders = GetComponentsInChildren<Collider>(true);
@@ -239,7 +243,9 @@ public class Player : MonoBehaviour, ICharacterController
 		}
 		else
 		{
-			if (!_isJumpingThisFrame && _motor.GroundingStatus.FoundAnyGround)
+			// On a slope the player can't stand on, only let them steer sideways along it, so they can't
+			// push back up it. Right after leaving the ground this is skipped, except on no-stand surfaces.
+			if (_motor.GroundingStatus.FoundAnyGround && (!_isJumpingThisFrame || IsNoStand(_motor.GroundingStatus.GroundCollider)))
 			{
 				Vector3 perpendicular = Vector3.Cross(Vector3.Cross(_motor.CharacterUp, _motor.GroundingStatus.GroundNormal), _motor.CharacterUp).normalized;
 				inputDir = Vector3.ProjectOnPlane(inputDir, perpendicular);
@@ -370,5 +376,20 @@ public class Player : MonoBehaviour, ICharacterController
 	public void OnDiscreteCollisionDetected(Collider hitCollider) { }
 	public void OnGroundHit(Collider hitCollider, Vector3 hitNormal, Vector3 hitPoint, ref HitStabilityReport hitStabilityReport) { }
 	public void OnMovementHit(Collider hitCollider, Vector3 hitNormal, Vector3 hitPoint, ref HitStabilityReport hitStabilityReport) { }
-	public void ProcessHitStabilityReport(Collider hitCollider, Vector3 hitNormal, Vector3 hitPoint, Vector3 atCharacterPosition, Quaternion atCharacterRotation, ref HitStabilityReport hitStabilityReport) { }
+	public void ProcessHitStabilityReport(Collider hitCollider, Vector3 hitNormal, Vector3 hitPoint, Vector3 atCharacterPosition, Quaternion atCharacterRotation, ref HitStabilityReport hitStabilityReport)
+	{
+		// The motor judges whether the player can stand on something by its slope alone, so surfaces on
+		// the no-stand layers are marked unstable here. Unstable surfaces don't hold the player up
+		// against gravity, so the player slides off them.
+		if (IsNoStand(hitCollider))
+		{
+			hitStabilityReport.IsStable = false;
+			hitStabilityReport.ValidStepDetected = false; // no stepping up onto them either
+		}
+	}
+
+	bool IsNoStand(Collider coll)
+	{
+		return (noStandLayers.value & (1 << coll.gameObject.layer)) != 0;
+	}
 }

@@ -1,16 +1,25 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using KinematicCharacterController;
 
 // A zip line. The player grabs the handle by looking at it from close by and pressing Interact. The
-// player is pulled up to hang under the handle, and the handle carries them in a straight line to
-// the far end. It speeds up gently when it sets off and slows down before it stops. There it lets
-// go of them, and after a short wait the empty handle slides back to the start, ready to use again.
+// player is pulled up to hang under the handle, and the handle carries them to the far end. It speeds
+// up gently when it sets off and slows down before it stops. There it lets go of them, and after a
+// short wait the empty handle slides back to the start, ready to use again.
 //
 // Put this on the handle and drag an empty object that marks the far end into End. Place End where
 // the middle of the handle should stop. Select the handle to see the path and where the handle ends
 // up. The handle needs a renderer, which is used to work out where it is and to aim at it, so it
 // doesn't need a collider.
+//
+// Without a Line, the handle goes in a straight line to End. With one (the long cable the handle runs
+// along), it follows the line's shape instead: it keeps the offset it has from the line where it is
+// placed, and stops at the point on the line closest to End. The line must be made of cross-sections
+// joined by straight pieces, like a strip or a tube. The bends between the pieces are rounded off a
+// little so the ride doesn't jolt there. The line's shape is read in the editor whenever this
+// component changes, because the mesh can't be read while the game runs. After changing the line's
+// model, right-click this component and choose Read Line Shape.
 //
 // The cable is a separate object that moves with the handle and keeps the offset it has from it in
 // the scene. It must NOT be a child of the handle. Adding this component adds a PhysicsMover (and a
@@ -25,8 +34,15 @@ public class ZipLine : MonoBehaviour
 {
 	enum State { Idle, Grabbing, Riding, AtEnd, Returning }
 
+	// How far before and after each bend in the line the path starts curving, in metres. This keeps
+	// the handle within a few centimetres of the line.
+	const float BendRounding = 3f;
+	const int BendSteps = 8;
+
 	[Tooltip("An empty object placed where the middle of the handle should stop.")]
 	[SerializeField] Transform end;
+	[Tooltip("Optional. The long cable the handle runs along. The handle follows its shape instead of going straight to End.")]
+	[SerializeField] MeshFilter line;
 	[Tooltip("Optional. The cable the handle hangs from. It moves with the handle. Give it a PhysicsMover, and don't make it a child of the handle.")]
 	[SerializeField] PhysicsMover cable;
 	[Tooltip("Optional. A lift that goes back to where it is placed in the scene when a ride reaches the far end. It travels the way it normally does.")]
@@ -50,14 +66,19 @@ public class ZipLine : MonoBehaviour
 	[Tooltip("Seconds the empty handle waits at the far end before sliding back to the start.")]
 	[SerializeField, Min(0f)] float returnDelay = 1.5f;
 
+	// The middle of each cross-section of the line, in order from one end to the other, in the line
+	// mesh's own space. Read from the mesh in the editor (see ReadLineShape).
+	[SerializeField, HideInInspector] Vector3[] lineShape;
+
 	MoverDriver _handleDriver;
 	MoverDriver _cableDriver; // null if there is no cable
 	Renderer _handleRenderer;
 	InputAction _interact;
 
 	Vector3 _startPosition;  // where the handle is placed in the scene
-	Vector3 _endPosition;    // where the handle stops at the far end
-	float _distance;
+	Vector3[] _path;         // the handle's positions on the way, from the start to where it stops
+	float[] _pathDistances;  // metres from the start to each point of _path
+	float _distance;         // length of the whole trip
 	Vector3 _gripOffset;     // the bottom middle of the handle, relative to the handle's position
 	Vector3 _cableOffset;    // the cable's position relative to the handle's
 
@@ -103,12 +124,17 @@ public class ZipLine : MonoBehaviour
 			enabled = false;
 			return;
 		}
+		if (line != null && !HasLineShape())
+			Debug.LogError("ZipLine: the line's shape hasn't been read, so the handle goes straight to End. In the editor, right-click the ZipLine component and choose Read Line Shape.", this);
 
-		// The handle only slides, it never turns, so these offsets hold for the whole trip.
+		// The handle only slides, it never turns, so this offset holds for the whole trip.
 		Bounds bounds = _handleRenderer.bounds;
 		_gripOffset = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z) - _startPosition;
-		_endPosition = _startPosition + (end.position - bounds.center);
-		_distance = Vector3.Distance(_startPosition, _endPosition);
+
+		List<Vector3> path = BuildPath(_startPosition, bounds);
+		_path = path.ToArray();
+		_pathDistances = Distances(path);
+		_distance = _pathDistances[_pathDistances.Length - 1];
 	}
 
 	static MoverDriver Attach(PhysicsMover mover)
@@ -182,7 +208,7 @@ public class ZipLine : MonoBehaviour
 				break;
 
 			case State.Riding:
-				bool arrived = Travel(_startPosition, _endPosition, dt);
+				bool arrived = Travel(true, dt);
 				RiderPosition = HangPosition();
 				if (arrived)
 				{
@@ -201,7 +227,7 @@ public class ZipLine : MonoBehaviour
 				break;
 
 			case State.Returning:
-				if (Travel(_endPosition, _startPosition, dt))
+				if (Travel(false, dt))
 					_state = State.Idle;
 				break;
 		}
@@ -217,16 +243,16 @@ public class ZipLine : MonoBehaviour
 		_speed = 0f;
 	}
 
-	// Moves the handle along the line from `from` to `to`, speeding up gently from a standstill,
-	// cruising at travelSpeed, and slowing down in time to stop exactly at `to`. stoppingSpeed is the
-	// fastest the handle can go and still stop within the distance left. Short lines never reach
-	// travelSpeed. Returns true on arrival.
-	bool Travel(Vector3 from, Vector3 to, float dt)
+	// Moves the handle along the path, out to the far end or back to the start, speeding up gently
+	// from a standstill, cruising at travelSpeed, and slowing down in time to stop exactly at the end.
+	// stoppingSpeed is the fastest the handle can go and still stop within the distance left. Short
+	// trips never reach travelSpeed. Returns true on arrival.
+	bool Travel(bool outward, float dt)
 	{
 		float stoppingSpeed = Mathf.Sqrt(2f * (travelSpeed / slowDownTime) * (_distance - _travelled));
 		_speed = Mathf.Min(Mathf.Min(_speed + travelSpeed / speedUpTime * dt, travelSpeed), stoppingSpeed);
 		_travelled = Mathf.Min(_travelled + _speed * dt, _distance);
-		_handleDriver.Position = Vector3.MoveTowards(from, to, _travelled);
+		_handleDriver.Position = PointAlong(_path, _pathDistances, outward ? _travelled : _distance - _travelled);
 		return _travelled >= _distance;
 	}
 
@@ -248,6 +274,215 @@ public class ZipLine : MonoBehaviour
 		return _handleRenderer.bounds.IntersectRay(aim, out float distance) && distance <= useDistance;
 	}
 
+	bool HasLineShape()
+	{
+		return lineShape != null && lineShape.Length >= 2;
+	}
+
+	// The positions the handle goes through, from where it is placed to where it stops.
+	List<Vector3> BuildPath(Vector3 handlePosition, Bounds handleBounds)
+	{
+		Vector3 middleOffset = handleBounds.center - handlePosition; // from the handle's position to its middle
+		if (line == null || !HasLineShape())
+			return new List<Vector3> { handlePosition, end.position - middleOffset };
+
+		List<Vector3> curve = RoundedLine();
+		float[] along = Distances(curve);
+
+		// The handle keeps the offset it has from the line where it is placed, and stops where its
+		// middle comes closest to End. The trip can run either way along the line.
+		float from = ClosestDistanceAlong(curve, along, handleBounds.center);
+		Vector3 offset = handlePosition - PointAlong(curve, along, from);
+		float to = ClosestDistanceAlong(curve, along, end.position - middleOffset - offset);
+
+		List<Vector3> path = new List<Vector3> { handlePosition };
+		if (to > from)
+		{
+			for (int i = 0; i < curve.Count; i++)
+				if (along[i] > from && along[i] < to)
+					path.Add(curve[i] + offset);
+		}
+		else
+		{
+			for (int i = curve.Count - 1; i >= 0; i--)
+				if (along[i] < from && along[i] > to)
+					path.Add(curve[i] + offset);
+		}
+		path.Add(PointAlong(curve, along, to) + offset);
+		return path;
+	}
+
+	// The middle of the line in world space, with each bend rounded off a little.
+	List<Vector3> RoundedLine()
+	{
+		Vector3[] corners = new Vector3[lineShape.Length];
+		for (int i = 0; i < corners.Length; i++)
+			corners[i] = line.transform.TransformPoint(lineShape[i]);
+
+		List<Vector3> points = new List<Vector3> { corners[0] };
+		for (int i = 1; i < corners.Length - 1; i++)
+		{
+			Vector3 corner = corners[i];
+			Vector3 toPrevious = corners[i - 1] - corner;
+			Vector3 toNext = corners[i + 1] - corner;
+			// Never round off more than half of a straight piece, so neighbouring bends don't overlap.
+			float cut = Mathf.Min(BendRounding, toPrevious.magnitude * 0.5f, toNext.magnitude * 0.5f);
+			Vector3 enter = corner + toPrevious.normalized * cut;
+			Vector3 leave = corner + toNext.normalized * cut;
+			for (int step = 0; step <= BendSteps; step++)
+			{
+				float t = step / (float)BendSteps;
+				points.Add(Vector3.Lerp(Vector3.Lerp(enter, corner, t), Vector3.Lerp(corner, leave, t), t));
+			}
+		}
+		points.Add(corners[corners.Length - 1]);
+		return points;
+	}
+
+	// Metres from the first point to each point, going through them in order.
+	static float[] Distances(List<Vector3> points)
+	{
+		float[] distances = new float[points.Count];
+		for (int i = 1; i < points.Count; i++)
+			distances[i] = distances[i - 1] + Vector3.Distance(points[i - 1], points[i]);
+		return distances;
+	}
+
+	// The point `distance` metres along `points`.
+	static Vector3 PointAlong(IReadOnlyList<Vector3> points, float[] distances, float distance)
+	{
+		for (int i = 1; i < points.Count; i++)
+		{
+			if (distance <= distances[i])
+			{
+				float length = distances[i] - distances[i - 1];
+				return length > 0f ? Vector3.Lerp(points[i - 1], points[i], (distance - distances[i - 1]) / length) : points[i];
+			}
+		}
+		return points[points.Count - 1];
+	}
+
+	// How many metres along `points` the point on them closest to `target` is.
+	static float ClosestDistanceAlong(List<Vector3> points, float[] distances, Vector3 target)
+	{
+		float closest = float.MaxValue;
+		float result = 0f;
+		for (int i = 1; i < points.Count; i++)
+		{
+			Vector3 piece = points[i] - points[i - 1];
+			float t = piece.sqrMagnitude > 0f ? Mathf.Clamp01(Vector3.Dot(target - points[i - 1], piece) / piece.sqrMagnitude) : 0f;
+			float gap = (points[i - 1] + piece * t - target).sqrMagnitude;
+			if (gap < closest)
+			{
+				closest = gap;
+				result = distances[i - 1] + (distances[i] - distances[i - 1]) * t;
+			}
+		}
+		return result;
+	}
+
+#if UNITY_EDITOR
+	// Reads the line's shape whenever this component changes in the editor.
+	void OnValidate()
+	{
+		if (!Application.isPlaying)
+			ReadLineShape(false);
+	}
+
+	[ContextMenu("Read Line Shape")]
+	void ReadLineShapeNow()
+	{
+		ReadLineShape(true);
+	}
+
+	// Stores the middle of each of the line's cross-sections. The editor can read the mesh even when
+	// Read/Write is off in the model's import settings, but the game can't, so it is read here.
+	void ReadLineShape(bool report)
+	{
+		Vector3[] shape = null;
+		if (line != null && line.sharedMesh != null)
+		{
+			shape = FindCrossSections(line.sharedMesh.vertices);
+			if (shape == null)
+				Debug.LogError("ZipLine: couldn't read the line's shape, so the handle will go straight to End. Try turning on Read/Write in the line model's import settings.", this);
+			else if (report)
+				Debug.Log($"ZipLine: read {shape.Length} cross-sections from the line.", this);
+		}
+
+		if (SameShape(shape, lineShape))
+			return;
+		lineShape = shape;
+		UnityEditor.EditorUtility.SetDirty(this);
+		if (gameObject.scene.IsValid())
+			UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(gameObject.scene);
+	}
+
+	// The middle of each cross-section of a line mesh, in order from one end to the other. The line
+	// runs between the two vertices furthest apart. The vertices of one cross-section sit close
+	// together along it, and the gaps between cross-sections are much bigger.
+	static Vector3[] FindCrossSections(Vector3[] vertices)
+	{
+		if (vertices.Length < 2)
+			return null;
+
+		Vector3 first = Furthest(vertices, vertices[0]);
+		Vector3 direction = (Furthest(vertices, first) - first).normalized;
+
+		Vector3[] sorted = (Vector3[])vertices.Clone();
+		float[] along = new float[sorted.Length];
+		for (int i = 0; i < sorted.Length; i++)
+			along[i] = Vector3.Dot(sorted[i] - first, direction);
+		System.Array.Sort(along, sorted);
+
+		float biggestGap = 0f;
+		for (int i = 1; i < along.Length; i++)
+			biggestGap = Mathf.Max(biggestGap, along[i] - along[i - 1]);
+
+		List<Vector3> middles = new List<Vector3>();
+		int sectionStart = 0;
+		for (int i = 1; i <= sorted.Length; i++)
+		{
+			if (i < sorted.Length && along[i] - along[i - 1] <= biggestGap * 0.1f)
+				continue; // still in the same cross-section
+
+			Vector3 sum = Vector3.zero;
+			for (int j = sectionStart; j < i; j++)
+				sum += sorted[j];
+			middles.Add(sum / (i - sectionStart));
+			sectionStart = i;
+		}
+		return middles.Count >= 2 ? middles.ToArray() : null;
+	}
+
+	static Vector3 Furthest(Vector3[] points, Vector3 from)
+	{
+		Vector3 furthest = from;
+		float furthestDistance = -1f;
+		foreach (Vector3 point in points)
+		{
+			float distance = (point - from).sqrMagnitude;
+			if (distance > furthestDistance)
+			{
+				furthest = point;
+				furthestDistance = distance;
+			}
+		}
+		return furthest;
+	}
+
+	static bool SameShape(Vector3[] a, Vector3[] b)
+	{
+		int lengthA = a == null ? 0 : a.Length;
+		int lengthB = b == null ? 0 : b.Length;
+		if (lengthA != lengthB)
+			return false;
+		for (int i = 0; i < lengthA; i++)
+			if (a[i] != b[i])
+				return false;
+		return true;
+	}
+#endif
+
 	// Gives a PhysicsMover the pose worked out in FixedUpdate. The mover asks for it every physics tick.
 	class MoverDriver : IMoverController
 	{
@@ -261,19 +496,22 @@ public class ZipLine : MonoBehaviour
 		}
 	}
 
-	// Shows the path and where the handle and cable end up at the far end, to help place End.
+	// Shows the path and where the handle and cable stop, to help place End.
 	void OnDrawGizmosSelected()
 	{
 		if (Application.isPlaying || end == null || !TryGetComponent(out Renderer handleRenderer))
-			return; // the outlines are measured from where things are placed, so only draw them in edit mode
+			return; // the path is measured from where things are placed, so only draw it in edit mode
 
 		Bounds bounds = handleRenderer.bounds;
-		Vector3 offset = end.position - bounds.center;
+		Vector3 middleOffset = bounds.center - transform.position;
+		List<Vector3> path = BuildPath(transform.position, bounds);
+		Vector3 stop = path[path.Count - 1] + middleOffset; // where the middle of the handle stops
 
 		Gizmos.color = Color.cyan;
-		Gizmos.DrawLine(bounds.center, end.position);
-		Gizmos.DrawWireCube(end.position, bounds.size);
+		for (int i = 1; i < path.Count; i++)
+			Gizmos.DrawLine(path[i - 1] + middleOffset, path[i] + middleOffset);
+		Gizmos.DrawWireCube(stop, bounds.size);
 		if (cable != null && cable.TryGetComponent(out Renderer cableRenderer))
-			Gizmos.DrawWireCube(cableRenderer.bounds.center + offset, cableRenderer.bounds.size);
+			Gizmos.DrawWireCube(cableRenderer.bounds.center + (stop - bounds.center), cableRenderer.bounds.size);
 	}
 }
