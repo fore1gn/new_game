@@ -8,9 +8,11 @@
 //   being talked to. "#speaker:" with no name hides the name, for narration.
 // - Put choice text in [square brackets]. Otherwise the game repeats it as a line once it's picked.
 // - Variables (VAR) are shared by every conversation and remembered until the scene reloads.
+// - Variables can also change the world: a StoryGate opens when its variable becomes true.
 // - End a conversation with -> END.
 
 INCLUDE TestNPC.ink
+INCLUDE Guard.ink
 
 // The story never runs from the top: conversations start at their knot.
 -> DONE

@@ -1027,6 +1027,7 @@ GameObject:
   - component: {fileID: 7690273971133028838}
   - component: {fileID: 3290523938291328535}
   - component: {fileID: 8461205937718642051}
+  - component: {fileID: 3633941587305863151}
   m_Layer: 3
   m_Name: PlayerCharacter
   m_TagString: Untagged
@@ -1512,7 +1513,7 @@ Camera:
   m_Depth: 0
   m_CullingMask:
     serializedVersion: 2
-    m_Bits: 128
+    m_Bits: 160
   m_RenderingPath: -1
   m_TargetTexture: {fileID: 0}
   m_TargetDisplay: 0
@@ -3207,7 +3208,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9c13664edd894d6a8780be3239d1dfa4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerInteractor
-  reach: 3
+  reach: 5
   layers:
     serializedVersion: 2
     m_Bits: 4294967291
+--- !u!114 &3633941587305863151
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7294656547227123730}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4956e88aa44746579c3578651fc4a270, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Inventory
+  items:
+  - item: {fileID: 11400000, guid: 655839273f07468fb9d3666e13d95632, type: 2}
+    count: 1
