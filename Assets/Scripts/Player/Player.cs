@@ -92,10 +92,13 @@ public class Player : MonoBehaviour, ICharacterController
 			return;
 		}
 
-		if (PauseMenu.isMenuOpen)
+		if (GameState.InputBlocked)
 		{
 			_moveInput = Vector2.zero;
 			_flyVertical = 0f;
+			// A conversation doesn't stop time, so a jump buffered just before it would go off during it.
+			_jumpInput = false;
+			_jumpBufferCounter = 0f;
 			return;
 		}
 

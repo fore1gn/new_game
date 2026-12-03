@@ -53,7 +53,7 @@ public class RocketLauncher : MonoBehaviour
 
     private void Update()
     {
-        if (PauseMenu.isMenuOpen) return;
+        if (GameState.InputBlocked) return;
 
         MyInput();
         

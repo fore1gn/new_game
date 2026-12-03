@@ -58,20 +58,37 @@ public class PauseMenu : MonoBehaviour
 
     public void ToggleMenu()
     {
-        isOpen = !isOpen;
-        isMenuOpen = isOpen;
-        pausePanel.SetActive(isOpen);
+        SetPaused(!isOpen);
+    }
 
-        if (isOpen)
-        {
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
-        }
-        else
-        {
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
-        }
+    private void SetPaused(bool paused)
+    {
+        isOpen = paused;
+        isMenuOpen = paused;
+        pausePanel.SetActive(paused);
+        if (!paused)
+            optionsPanel.SetActive(false);
+
+        // A time scale of 0 stops everything that runs on scaled time: physics, the KCC player,
+        // elevators and ziplines, NavMesh agents, Invoke and WaitForSeconds timers, animators,
+        // particles and VFX. Update still runs, so scripts that read input still need to check
+        // isMenuOpen.
+        Time.timeScale = paused ? 0f : 1f;
+        AudioListener.pause = paused;
+
+        Cursor.lockState = paused ? CursorLockMode.None : CursorLockMode.Locked;
+        Cursor.visible = paused;
+    }
+
+    // Covers leaving the scene while paused (Exit to Main Menu, scene reloads, stopping Play Mode).
+    // Without this the time scale stays at 0 and the static flag stays set in the next scene.
+    private void OnDestroy()
+    {
+        if (!isOpen)
+            return;
+        isMenuOpen = false;
+        Time.timeScale = 1f;
+        AudioListener.pause = false;
     }
 
     public void OpenOptions()
@@ -114,12 +131,7 @@ public class PauseMenu : MonoBehaviour
 
     public void ClosePauseMenu()
     {
-        isOpen = false;
-        isMenuOpen = false;
-        pausePanel.SetActive(false);
-        optionsPanel.SetActive(false);
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        SetPaused(false);
     }
 
     public void ExitToMainMenu()

@@ -24,7 +24,7 @@ public class PlayerCamera : MonoBehaviour
 
     void Update()
     {
-        if (PauseMenu.isMenuOpen)
+        if (GameState.InputBlocked)
         {
             InputSystem.actions["Look"].ReadValue<Vector2>();
             return;

@@ -59,7 +59,7 @@ public class GrenadeLauncher : MonoBehaviour
 
     private void Update()
     {
-        if (PauseMenu.isMenuOpen) return;
+        if (GameState.InputBlocked) return;
         if (Player._isRespawning) return;
 
         MyInput();

@@ -56,7 +56,7 @@ public class Door : MonoBehaviour, IMoverController
 
 	void Update()
 	{
-		if (!PauseMenu.isMenuOpen && !Player._isRespawning && _interact.WasPressedThisFrame() && IsPlayerAimingAtDoor())
+		if (!GameState.InputBlocked && !Player._isRespawning && _interact.WasPressedThisFrame() && IsPlayerAimingAtDoor())
 			_isOpen = !_isOpen;
 	}
 

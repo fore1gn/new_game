@@ -151,7 +151,7 @@ public class ZipLine : MonoBehaviour
 
 	void Update()
 	{
-		if (_state != State.Idle || PauseMenu.isMenuOpen || Player._isRespawning)
+		if (_state != State.Idle || GameState.InputBlocked || Player._isRespawning)
 			return;
 		if (!_interact.WasPressedThisFrame() || !IsPlayerAimingAtHandle())
 			return;

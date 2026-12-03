@@ -1026,6 +1026,7 @@ GameObject:
   - component: {fileID: 700740568654959758}
   - component: {fileID: 7690273971133028838}
   - component: {fileID: 3290523938291328535}
+  - component: {fileID: 8461205937718642051}
   m_Layer: 3
   m_Name: PlayerCharacter
   m_TagString: Untagged
@@ -3194,3 +3195,19 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2573595296325637217, guid: c07c72d6d7001c3479413e0e262dc88c, type: 3}
   m_PrefabInstance: {fileID: 7433580618204645993}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &8461205937718642051
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7294656547227123730}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c13664edd894d6a8780be3239d1dfa4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerInteractor
+  reach: 3
+  layers:
+    serializedVersion: 2
+    m_Bits: 4294967291

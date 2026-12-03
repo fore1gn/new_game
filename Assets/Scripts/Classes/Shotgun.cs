@@ -32,7 +32,7 @@ public class Shotgun : MonoBehaviour
 
     void Update()
     {
-        if (PauseMenu.isMenuOpen) return;
+        if (GameState.InputBlocked) return;
 
         if (Input.GetButtonDown("Fire1") && ammoInventory.Get(ammoType) > 0 && Time.time >= nextFireTime)
             Shoot();

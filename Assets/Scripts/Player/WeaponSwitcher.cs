@@ -33,7 +33,7 @@ public class WeaponSwitcher : MonoBehaviour
 
     private void Update()
     {
-        if (PauseMenu.isMenuOpen || Player._isRespawning) return;
+        if (GameState.InputBlocked || Player._isRespawning) return;
 
         for (int i = 0; i < weapons.Length; i++)
         {

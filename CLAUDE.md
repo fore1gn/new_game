@@ -13,14 +13,16 @@ The game is being restructured into a **small, story-driven RPG**. The current c
 ## Current state
 
 - **Scenes** (build order): `MainMenu` → `SampleScene` (gameplay). `mainMenu.PlayGame()` loads the next build index.
-- **Player:** there is no player in `SampleScene`. `PlayerSpawner` (`Assets/Scripts/PlayerSpawn.cs`) spawns its `defaultCharacter` (currently `RocketCharacter`) on Start at `spawnPoint`. The class select and perk menus were removed.
+- **Player:** there is no player in `SampleScene`. `PlayerSpawner` (`Assets/Scripts/PlayerSpawn.cs`) spawns its `defaultCharacter` (currently `PlayerCharacter`) on Start at `spawnPoint`. The class select and perk menus were removed.
 - **Movement** uses Kinematic Character Controller (KCC). `Player` (`Assets/Scripts/Player/Player.cs`) implements `ICharacterController`; `PlayerCamera` handles look.
 - **Weapons/classes:** `Assets/Scripts/Classes/`, with prefabs in `Assets/Prefabs/*Character.prefab`. **Perks:** `Assets/Scripts/Player/Perks/`. **UI:** `Assets/Scripts/UI/` (`PauseMenu`, `PlayerUI`).
+- **Dialogue** uses ink (`com.inkle.ink-unity-integration` 2.x: `.ink` files import as `InkFile` assets, no `.json`). `DialogueManager` (`Assets/Scripts/Dialogue/`) runs one main story (`Assets/Dialogue/Main.ink`, which INCLUDEs a file per character); each conversation is a knot, and `#speaker: Name` tags name the speaker. The user builds the dialogue box UI in the editor; the code only fills in the slots it's given.
+- **Interaction:** `PlayerInteractor` (on the player) raycasts from `Camera.main` for an `IInteractable` (for example `DialogueNPC`) and shows `InteractionPrompt`. `Door`, `ElevatorLever` and `ZipLine` still handle Interact themselves and show no prompt.
 
 ## Gotchas
 
 - **KCC:** assign `motor.CharacterController = this` in `Awake()`, not `Start()`. The motor registers with `KinematicCharacterSystem` on instantiate, and the system can tick before `Start()`, which causes a NullReferenceException in `KinematicCharacterMotor.UpdatePhase1`.
-- **Pause gating:** gameplay scripts early-return on `PauseMenu.isMenuOpen`. New input-driven scripts should do the same, or move to a shared game-state check.
+- **Pause gating:** pausing sets `Time.timeScale = 0` and `AudioListener.pause = true`, so anything on scaled time stops by itself. Don't use unscaled time or `ignoreListenerPause` for gameplay. `Update` still runs while paused, so scripts that read gameplay input must early-return on `GameState.InputBlocked` (true while the pause menu or a conversation is open). Conversations don't stop time, so scripts that only need to stop while paused (enemies) check `PauseMenu.isMenuOpen` instead.
 - **Vendor code:** don't modify third-party packs: `KinematicCharacterController/`, `EffectCore/`, `JC_StylizedRocks_Lite/`, `Low Poly * Weapon Pack */`, `Thirdparty/`, `TextMesh Pro/`.
 - **Line endings:** `.gitattributes` keeps Unity YAML (`.unity`, `.prefab`, `.meta`, `.asset`) as LF. `.cs` files are CRLF in the working copy. Git Bash `sed -i` strips CRs, so use the Edit tool or restore CRLF afterwards.
 - **Editing scenes/prefabs as text:** remove whole objects (including their components, child transforms and stripped prefab-instance docs), then check that no `{fileID: X}` references are left dangling. If Unity has the scene open, the user must reload it instead of saving over it.

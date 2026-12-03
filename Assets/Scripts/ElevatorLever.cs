@@ -49,7 +49,7 @@ public class ElevatorLever : MonoBehaviour
 
 	void Update()
 	{
-		if (!PauseMenu.isMenuOpen && !Player._isRespawning && _interact.WasPressedThisFrame() && IsPlayerAimingAtLever())
+		if (!GameState.InputBlocked && !Player._isRespawning && _interact.WasPressedThisFrame() && IsPlayerAimingAtLever())
 			Use();
 
 		// Swing back once the lift has arrived.
