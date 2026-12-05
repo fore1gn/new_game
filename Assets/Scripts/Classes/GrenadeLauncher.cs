@@ -33,14 +33,18 @@ public class GrenadeLauncher : MonoBehaviour
     //drum: turns one step forward per round fired and one step back per round reloaded
     [Tooltip("Part of the model that turns with each shot and reload. Optional.")]
     public Transform drum;
-    [Tooltip("Degrees the drum turns per round. Negative turns it the other way.")]
+    [Tooltip("Degrees the drum turns per round fired. Reloading a round turns it the same amount the other way.")]
     public float drumStep = -45f;
     [Tooltip("Axis the drum spins around, in the drum's own local space.")]
     public Vector3 drumAxis = Vector3.forward;
-    [Tooltip("How fast the drum turns to its next position, in degrees per second. 0 snaps instantly.")]
+    [Tooltip("How fast the drum turns after a shot, in degrees per second. 0 snaps instantly.")]
     public float drumTurnSpeed = 600f;
+    [Tooltip("Seconds the drum takes to turn for each reloaded round. The turn ends as the round goes in, so it starts this long before. Capped at the reload time.")]
+    public float drumReloadTurnTime = 0.3f;
     private Quaternion drumRestRotation;
     private float drumAngle, drumTargetAngle;
+    private bool drumReloadTurning;
+    private float drumReloadTurnBegin, drumReloadTurnDuration;
 
     //bug fixing
     public bool allowInvoke = true;
@@ -71,7 +75,9 @@ public class GrenadeLauncher : MonoBehaviour
         readyToShoot = true;
         allowInvoke = true;
 
-        // Finish any turn in progress, so the drum isn't left between chambers.
+        // Finish any turn in progress, so the drum isn't left between chambers. The reload was
+        // cancelled, so a reload turn goes back to where it started.
+        EndDrumReloadTurn(false);
         drumAngle = drumTargetAngle;
         ApplyDrumRotation();
     }
@@ -127,6 +133,7 @@ public class GrenadeLauncher : MonoBehaviour
         {
             reloading = false;
             CancelInvoke("ReloadOneBullet");
+            EndDrumReloadTurn(false);
             audioSource.Stop();
         }
         readyToShoot = false;
@@ -182,6 +189,7 @@ public class GrenadeLauncher : MonoBehaviour
     {
         reloading = true;
         Invoke("ReloadOneBullet", reloadTime);
+        StartDrumReloadTurn();
     }
 
     private void ReloadOneBullet()
@@ -191,6 +199,7 @@ public class GrenadeLauncher : MonoBehaviour
         if (ammoInventory.Take(ammoType, 1) == 0)
         {
             reloading = false;
+            EndDrumReloadTurn(false);
             return;
         }
 
@@ -201,23 +210,59 @@ public class GrenadeLauncher : MonoBehaviour
         }
 
         currentAmmo++;
-        TurnDrum(-1);
+        EndDrumReloadTurn(true);
 
         if (CanReload())
+        {
             Invoke("ReloadOneBullet", reloadTime);
+            StartDrumReloadTurn();
+        }
         else
             reloading = false;
     }
 
-    // Positive rounds turn the drum forward (firing), negative turn it back (reloading).
+    // A shot turns the drum one step quickly (drumTurnSpeed).
     private void TurnDrum(int rounds)
     {
         drumTargetAngle += rounds * drumStep;
     }
 
+    // Reloading a round turns the drum one step back over the last drumReloadTurnTime seconds
+    // of the reload, finishing as the round goes in. It adds to any shot turn still in progress
+    // instead of replacing it.
+    private void StartDrumReloadTurn()
+    {
+        drumReloadTurning = true;
+        drumReloadTurnDuration = Mathf.Clamp(drumReloadTurnTime, 0f, reloadTime);
+        drumReloadTurnBegin = Time.time + reloadTime - drumReloadTurnDuration;
+    }
+
+    // Stops the reload turn where it is and hands that angle to the normal turn. If the round
+    // went in, the drum's resting position moves back one step; if not, it turns back quickly.
+    private void EndDrumReloadTurn(bool loaded)
+    {
+        if (!drumReloadTurning) return;
+
+        drumAngle += DrumReloadOffset();
+        drumReloadTurning = false;
+        if (loaded)
+            TurnDrum(-1);
+    }
+
+    private float DrumReloadOffset()
+    {
+        if (!drumReloadTurning) return 0f;
+
+        // With no turn time, nothing happens until the round goes in, then the drum turns at drumTurnSpeed.
+        if (drumReloadTurnDuration <= 0f) return 0f;
+
+        float progress = Mathf.Clamp01((Time.time - drumReloadTurnBegin) / drumReloadTurnDuration);
+        return -drumStep * progress;
+    }
+
     private void UpdateDrum()
     {
-        if (drum == null || drumAngle == drumTargetAngle) return;
+        if (drum == null) return;
 
         drumAngle = drumTurnSpeed > 0f
             ? Mathf.MoveTowards(drumAngle, drumTargetAngle, drumTurnSpeed * Time.deltaTime)
@@ -228,6 +273,6 @@ public class GrenadeLauncher : MonoBehaviour
     private void ApplyDrumRotation()
     {
         if (drum != null)
-            drum.localRotation = drumRestRotation * Quaternion.AngleAxis(drumAngle, drumAxis);
+            drum.localRotation = drumRestRotation * Quaternion.AngleAxis(drumAngle + DrumReloadOffset(), drumAxis);
     }
 }

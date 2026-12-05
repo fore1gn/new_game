@@ -99,6 +99,7 @@ MonoBehaviour:
   destroyOnContact: 1
   explosionForce: 35
   explosionRadius: 4.2
+  upwardMultiplier: 1.2
   affectedLayers:
     serializedVersion: 2
     m_Bits: 8

@@ -9,6 +9,8 @@ public class Mano_Character : MonoBehaviour
     [SerializeField] private Animator armsAnimator;
     [Tooltip("Name of the attack state in the arms' Animator Controller.")]
     [SerializeField] private string attackState = "Attack";
+    [Tooltip("Point in the attack animation (0 = start, 1 = end) from which the player can switch weapons again. Keep it at or after Hit End, or switching away cuts the hit short.")]
+    [SerializeField, Range(0f, 1f)] private float switchAllowedAt = 0.8f;
 
     // The swing is an arc swept from the camera, not the sword mesh: the viewmodel is drawn
     // close to the camera, so its world position doesn't match where it appears to hit.
@@ -33,7 +35,12 @@ public class Mano_Character : MonoBehaviour
     private int attackHash;
     private int bladeMask;
     private bool swinging;
+    private bool attacking; // from the click until the attack animation reaches switchAllowedAt
     private float swept; // how much of the arc (0..1) the current swing has covered
+
+    // True from the click until the attack animation reaches switchAllowedAt.
+    // WeaponSwitcher doesn't switch weapons while it's true.
+    public bool IsAttacking => attacking;
     private readonly HashSet<Enemy> hitThisSwing = new HashSet<Enemy>();
 
     void Start()
@@ -48,6 +55,7 @@ public class Mano_Character : MonoBehaviour
     void OnDisable()
     {
         swinging = false;
+        attacking = false;
     }
 
     void Update()
@@ -55,6 +63,7 @@ public class Mano_Character : MonoBehaviour
         // Not input, so a swing plays out while the inventory or a conversation is open, like
         // the enemies do. While paused the Animator is frozen, so the swing doesn't advance.
         UpdateSwing();
+        UpdateAttacking();
 
         if (GameState.InputBlocked) return;
 
@@ -79,6 +88,19 @@ public class Mano_Character : MonoBehaviour
         // Restart the swing from its first frame, even if the last one hasn't finished.
         armsAnimator.Play(attackHash, 0, 0f);
         swinging = true;
+        attacking = true;
+    }
+
+    // The attack state has no transition out, so the Animator stays in it after it has played.
+    // Switching is allowed again once the state's normalized time reaches switchAllowedAt,
+    // or if another state took over.
+    void UpdateAttacking()
+    {
+        if (!attacking) return;
+
+        AnimatorStateInfo state = armsAnimator.GetCurrentAnimatorStateInfo(0);
+        if (state.shortNameHash != attackHash || state.normalizedTime >= switchAllowedAt)
+            attacking = false;
     }
 
     // The blade follows the animation: as the attack state plays through hitStart..hitEnd,

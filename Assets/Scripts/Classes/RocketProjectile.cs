@@ -11,6 +11,8 @@ public class RocketProjectile : MonoBehaviour
     [Header("Explosion")]
     [SerializeField] private float explosionForce = 20f;
     [SerializeField] private float explosionRadius = 5f;
+    [Tooltip("Scales only the upward part of the launch on the player (the rocket jump). 1 = old behaviour. Jump height grows with the square of this, so 1.5 goes about 2.25x as high.")]
+    [SerializeField] private float upwardMultiplier = 1.5f;
     [SerializeField] private LayerMask affectedLayers;
     [SerializeField] private ParticleSystem explosionEffect; //for particles
     //[SerializeField] private GameObject explosionEffect; //for prefab
@@ -94,8 +96,11 @@ public class RocketProjectile : MonoBehaviour
                 // Add upward bias
                 Vector3 launchDirection = (direction + Vector3.up).normalized;
             
+                Vector3 launchVelocity = launchDirection * explosionForce * falloff;
+                launchVelocity.y *= upwardMultiplier; // horizontal push stays the same
+
                 motor.ForceUnground();
-                motor.BaseVelocity = launchDirection * explosionForce * falloff;
+                motor.BaseVelocity = launchVelocity;
             }
         }
     
